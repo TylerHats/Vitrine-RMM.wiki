@@ -1,12 +1,10 @@
 # Hierarchical Policy Inheritance Engine
 
-Vitrine RMM features a multi-tiered rules engine designed to balance global consistency with granular endpoint customization.
+Vitrine RMM features a 4-tier cascading policy engine designed to balance MSP-wide standards with granular client, branch, and server role overrides.
 
 ---
 
 ## 1. The 4-Tier Inheritance Hierarchy
-
-Settings cascade downward from the MSP level down to individual device roles:
 
 ```
 [Tier 1: Global MSP Baseline]
@@ -21,11 +19,8 @@ Settings cascade downward from the MSP level down to individual device roles:
 [Tier 4: Device Role (Domain Controller, Server, POS, Workstation)]
 ```
 
-### Inheritance Cascade Rules:
-1. **Base Configuration**: Every device starts by inheriting all attributes from the **Global MSP Baseline**.
-2. **Client Override**: If the device's tenant has a defined policy, any explicitly set attributes override the Global baseline.
-3. **Site Override**: If the device's physical branch/site has a policy, those values take precedence over both Global and Client tiers.
-4. **Role Override**: The **Device Role** is the most specific tier. Role policies (e.g. *Mission Critical Servers* or *POS Terminals*) have final authority over patch reboot enforcement and remote privacy consent.
+### Creating & Managing Tier Policies
+Administrators can create new Client, Site, or Role policies directly from the **Policies** view (`POST /api/policies`), edit existing policy parameters (`PUT /api/policies/:id`), or remove custom tier overrides (`DELETE /api/policies/:id`).
 
 ---
 
@@ -34,18 +29,18 @@ Settings cascade downward from the MSP level down to individual device roles:
 | Attribute | Description | Default Global | Role Example (Server) |
 | :--- | :--- | :--- | :--- |
 | **Telemetry Interval** | Frequency of CPU, RAM, and disk reporting | `30s` | `10s` (High frequency) |
-| **Require Remote Consent** | End-user approval prompt prior to screen share | `Yes (True)` | `No (False)` (Servers unattended) |
-| **Consent Timeout** | Countdown duration before default action | `30s` | `0s` (Instant connect) |
-| **Consent Timeout Action** | Action taken if unattended (`cancel` or `autoconnect`) | `cancel` | `autoconnect` |
-| **Auto-Lock on Disconnect** | Force Windows lock screen when tech disconnects | `True` | `False` |
-| **Patch Window Schedule** | Allowed window for downloading and staging updates | `Tuesdays @ 02:00 AM` | `Sundays @ 03:00 AM` |
-| **Reboot Enforcement** | Action taken when pending reboots are detected | `Prompt 4h, then force` | `Maintenance window only (manual)` |
-| **Self-Healing Watchdogs** | Automatic execution of condition runbooks | `Enabled` | `Enabled` |
+| **Require Remote Consent** | End-user approval prompt prior to screen share | `Yes (True)` | `No (False)` (Unattended) |
+| **Max Tray Snooze Hours** | Maximum cumulative hours a user can snooze a patch reboot | `8 Hours` | `24 Hours` |
+| **Forced Reboot HUD Timer** | Bottom-left transparent countdown timer after snooze expires | `300s (5m)` | `Disabled` |
+| **Automated LAPS Rotation** | Rotation interval, password length, and rotate-on-access grace | `30d / 24 chars` | `14d / 32 chars` |
+| **Step-Up MFA for Secrets** | Require RFC 6238 TOTP code before revealing LAPS/BitLocker | `Enabled` | `Enabled` |
+| **Hardware & Network Drift** | Track PCI vendor changes and flag rogue subnet transitions | `Enabled` | `Enabled` |
+| **Self-Healing Flap Limit** | Max remediation runs per hour before tripping circuit breaker | `3 runs/hr` | `1 run/hr` |
 
 ---
 
-## 3. Real-Time Inheritance Conflict Resolution
+## 3. Live Effective Policy Inspector
 
-Vitrine RMM provides a visual **Effective Policy Inspector** under the *Policy Hierarchy* navigation tab:
-*   Technicians can select any device across any tenant to view the resolved effective policy.
-*   The inspector renders the **Active Inheritance Chain**, displaying exactly which tier contributed each active rule.
+Under the **Policies** view, selecting any endpoint queries `GET /api/policies/effective/:deviceId` and displays:
+*   The **Active Inheritance Chain** showing every tier applied to that device.
+*   The final resolved values for telemetry cadence, remote consent, reboot snooze limits, forced HUD countdowns, and Step-Up MFA enforcement.

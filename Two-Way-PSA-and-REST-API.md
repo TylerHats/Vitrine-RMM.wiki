@@ -1,34 +1,39 @@
-# Two-Way PSA & ITFlow Synchronization
+# Two-Way PSA Synchronization & REST API Reference
 
-Vitrine RMM provides bidirectional integration with Professional Services Automation (PSA) tools, with turnkey support for **ITFlow** and open REST webhooks.
-
----
-
-## 1. Bidirectional Ticket Synchronization
-
-*   **Alert-to-Ticket Creation**: When critical events trigger (e.g. storage volume under 5%, ransomware detection, or failed backup), Vitrine automatically creates a ticket in ITFlow.
-*   **Telemetry Appending**: Diagnostic system details (CPU model, RAM, IP address, BitLocker status, and recent Event Log warnings) are appended directly to the ticket notes.
-*   **Self-Healing Auto-Close**: When an automated self-healing runbook successfully resolves the root issue (e.g. restarting a stopped service or clearing a full cache), the corresponding ticket is automatically updated and marked *Resolved*.
+Vitrine RMM provides bidirectional integration with **ITFlow** and an extensible REST & WebSocket API.
 
 ---
 
-## 2. Webhook Event Bus & Developer REST API
+## 1. Bidirectional PSA Ticket Synchronization
 
-Vitrine RMM exposes an open REST API and webhook bus for third-party integrations:
+*   **Ticket Lifecycle (`GET`, `POST`, `PUT /api/psa/tickets`)**: Create service tickets from Vitrine, automatically open high-priority tickets when self-healing circuit breakers trip, and resolve/reopen tickets bidirectionally with ITFlow.
+*   **Webhook Ingestion (`POST /api/psa/webhook`)**: Receives external ticket status updates and synchronizes resolution states.
 
-### Common API Endpoints:
-*   `GET /api/devices` — Enumerate managed fleet with real-time status and health.
-*   `GET /api/devices/:id/laps?reveal=true` — Retrieve or reveal local administrator password (audited).
-*   `POST /api/devices/:id/quarantine` — Engage or revoke network cyber isolation.
-*   `POST /api/scripts/:id/run` — Queue mass script execution across targeted endpoints.
-*   `POST /api/psa/webhook` — Ingest external ticket status changes from ITFlow.
+---
+
+## 2. Core REST & WebSocket API Endpoints
+
+*   **Fleet & Smart Groups**:
+    *   `GET /api/devices` — List managed endpoints with effective status and warranty metadata.
+    *   `GET /api/smart-groups`, `POST /api/smart-groups`, `DELETE /api/smart-groups/:id` — Manage dynamic Smart Groups.
+    *   `GET /api/devices/:id/notes`, `POST /api/devices/:id/notes`, `DELETE /api/devices/:id/notes/:noteId` — Manage pinned technician runbook notes.
+*   **Power, WoL & Intel vPro/AMT**:
+    *   `POST /api/devices/:id/wol` — Trigger Tiered Wake-on-LAN via subnet peer relays.
+    *   `POST /api/devices/:id/enable-wol` — Remotely configure OS NIC & OEM WMI BIOS Wake-on-LAN.
+    *   `POST /api/devices/:id/amt-provision` — Provision Intel vPro/AMT CIRA with node deduplication.
+*   **Security, LAPS & Guest Portal**:
+    *   `POST /api/auth/verify-mfa` — Verify RFC 6238 TOTP Step-Up MFA code.
+    *   `GET /api/devices/:id/laps?reveal=true` & `POST /api/devices/:id/laps/rotate` — Reveal or rotate LAPS credentials.
+    *   `GET /api/guest-grants`, `POST /api/guest-grants`, `DELETE /api/guest-grants/:id`, `POST /api/guest-portal/:id/auth` — Scoped vendor portal management.
+*   **Tokenized Agent Deployment**:
+    *   `POST /api/installers/generate` — Issue tokenized installer link & one-liner command.
+    *   `GET /api/agent/deploy` & `GET /api/agent/download` — Serve Authenticode-signed deployment scripts.
+*   **WebSockets**:
+    *   `/ws/telemetry` — Real-time CPU, RAM, and Network Mbps stream.
+    *   `/ws/terminal` — Interactive background shell execution.
 
 ---
 
 ## 3. Executive QBR & Fleet Health Report Generator
 
-The Executive QBR module generates branded, client-facing PDF health summaries and Quarterly Business Review packages:
-*   **Fleet Health Index Score**: Out-of-100 composite index evaluating uptime, patch compliance, and vulnerability mitigations.
-*   **Security Metrics**: BitLocker volume encryption coverage, EDR sensor freshness, and cyber isolation events.
-*   **Proactive Value Highlighting**: Quantifies issues resolved by self-healing automations without downtime or billable tech hours.
-*   **One-Click PDF Export**: Uses client branding and print styling for distribution to client stakeholders.
+The **Executive QBR** view calculates composite Fleet Health Index scores, BitLocker & EDR compliance percentages, and self-healing hours saved, with one-click print/PDF export for client stakeholders.

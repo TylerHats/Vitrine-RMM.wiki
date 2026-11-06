@@ -1,36 +1,25 @@
-# Patch Management & Silent Deployments
+# Patch Management, CVE Tracking & Deployments
 
-Vitrine RMM provides automated scanning, approval staging, and mass installation for both operating system updates and third-party software packages.
-
----
-
-## 1. Windows OS & OEM Driver Patching
-
-*   **Automated Scanning**: Endpoints scan against Microsoft Update APIs and OEM driver catalogs (Dell, HP, Lenovo) according to their active policy schedule.
-*   **Approval Workflows**: Updates can be configured for automatic approval based on severity (Critical, Important, Moderate) or staged for manual technician review.
-*   **Installation Windows**: Deployments are constrained to configured maintenance windows to avoid workday network congestion.
+Vitrine RMM unifies Windows Update orchestration, NVD CVE vulnerability scoring, OEM driver catalogs, and third-party application patching.
 
 ---
 
-## 2. Third-Party Application Patching (Winget & Chocolatey)
+## 1. OS & Third-Party Patch Management
 
-Vitrine RMM leverages **Windows Package Manager (Winget)** and **Chocolatey** repositories for third-party patching:
-*   **Application Inventory**: Automatically catalogues installed third-party executables (Chrome, Firefox, Zoom, 7-Zip, Notepad++, Teams).
-*   **Silent Upgrades**: Dispatches silent upgrade commands in the background (`winget upgrade --all --silent --accept-package-agreements`).
-*   **Custom Repositories**: Supports internal private MSI/EXE repositories for proprietary line-of-business software.
+*   **Fleet Patch Scan (`POST /api/patches/scan`)**: Triggers an immediate update discovery scan across online endpoints.
+*   **Single & Bulk Approvals (`POST /api/patches/:id/approve` & `POST /api/patches/approve-bulk`)**: Approve individual KBs or bulk-approve all pending updates within a category, with configurable canary deferral windows.
+*   **DISM / WUSA Patch Rollback (`POST /api/patches/:id/rollback`)**: One-click uninstallation and rollback of problematic updates.
 
 ---
 
-## 3. Reboot Orchestration & Maintenance Windows
+## 2. Software Inventory & CVE Vulnerability Remediation
 
-Reboots represent a significant source of user friction. Vitrine RMM implements context-aware reboot orchestration:
+*   **CVE & CVSS v3.1 Scoring (`GET /api/devices/:id/software`)**: Installed software packages are correlated against NVD CVE records, displaying CVSS v3.1 severity badges and CVE identifiers.
+*   **One-Click Auto-Remediation (`POST /api/devices/:id/software/:softId/upgrade`)**: Vulnerable applications supported by Winget/Apt can be upgraded in one click from the **Software & CVEs** tab, automatically clearing the CVE flag and logging the upgrade.
 
-### Pending Reboot Detection
-The agent checks three key registry indicators:
-1. `HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending` (CBS Flags)
-2. `HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\PendingFileRenameOperations`
-3. `HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired`
+---
 
-### Enforcement Actions:
-*   **Workstations**: End-users receive a customizable system toast prompting them to restart now or postpone by 1, 2, or 4 hours. Once the postponement window expires, a forced restart timer begins.
-*   **Servers & Critical Roles**: Reboots are strictly confined to scheduled maintenance windows (e.g. Sunday 03:00 AM) or flagged for manual administrator execution.
+## 3. OEM Hardware Catalogs & Tray Reboot Governance
+
+*   **OEM Catalog Integration**: Synchronizes with **Dell Command | Update (DCU)**, **Lenovo Commercial Vantage**, and **HP Image Assistant (HPIA)** for BIOS and chipset firmware alignment.
+*   **Tray Snooze & Forced Countdown HUD**: Governed by the active policy's `max_snooze_hours` and `final_countdown_sec`, giving end-users predictable snooze windows before displaying a non-intrusive bottom-left countdown timer.

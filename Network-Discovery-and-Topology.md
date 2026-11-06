@@ -1,32 +1,18 @@
-# Network Discovery, SNMP Probes & Topology
+# Network Discovery, SNMP Probes & Virtualization
 
-Vitrine RMM transforms ordinary managed endpoints into intelligent network probes to monitor unmanaged network appliances and map Layer-2 switch ports.
-
----
-
-## 1. Managed Agents as Local Probes
-
-Rather than requiring dedicated hardware appliances at each branch office, Vitrine RMM designates existing managed agents (such as domain controllers or servers) as **Local Network Probes**:
-*   **Subnet ARP & IP Sweeps**: Automatically scans local subnets (e.g. `10.200.10.0/24`) to detect unmanaged hardware, rogue IoT devices, and printers.
-*   **SNMP v2c / v3 Polling**: Polls network devices for:
-    *   Switch port status, bandwidth utilization, and error drops.
-    *   UPS battery runtime and load levels.
-    *   NAS storage pool capacity and RAID health.
-    *   Firewall interface throughput.
+Vitrine RMM uses managed endpoints as local network probes to map Layer-2 switch ports, sweep subnets, and manage virtualization clusters.
 
 ---
 
-## 2. Layer-2 Switch Port Mapping & LLDP/CDP
+## 1. Layer-2 Switch Port Mapping & Subnet Discovery
 
-Vitrine RMM correlates SNMP MIB tables and LLDP/CDP neighbor data to construct live switch port visualizations:
-*   **Switch Interfaces**: Port number, configured VLAN, duplex speed (1 Gbps / 10 Gbps), and admin status.
-*   **Neighbor Resolution**: Automatically maps which physical computer or access point is plugged into each switch port based on MAC tables and LLDP frames.
+*   **SNMP v3 & LLDP/CDP Topology (`GET /api/discovery/topology`)**: Displays core switch interfaces, VLAN tags, link speeds, and discovered LLDP/CDP neighbors.
+*   **Interactive Subnet Sweep (`POST /api/discovery/scan`)**: Triggers ARP and IP discovery sweeps across designated branch subnets to identify new or unmanaged devices.
+*   **Switch Port Mapping (`POST /api/discovery/ports`)**: Map additional switch port interfaces and LLDP neighbors directly in the topology database.
 
 ---
 
-## 3. Hypervisor & Virtualization Monitoring
+## 2. Agentless Hypervisor & VM Lifecycle Management
 
-Vitrine RMM provides native agentless API integrations for major virtualization hypervisors:
-*   **Proxmox VE**: API monitoring of cluster node CPU/RAM pools, ZFS storage free space, and VM run states.
-*   **Microsoft Hyper-V**: WMI/PowerShell integration tracking physical host health, virtual switch allocations, and checkpoint ages.
-*   **VMware ESXi**: vCenter / ESXi API monitoring for datastore utilization and snapshot creep.
+*   **Cluster Monitoring (`GET` & `POST /api/virtualization/hosts`)**: Connect **Proxmox VE**, **VMware ESXi**, and **Microsoft Hyper-V** hosts to monitor CPU utilization, memory allocation, and datastore capacity.
+*   **Direct VM Power & Snapshot Controls (`POST /api/virtualization/hosts/:hostId/vms/:vmid/action`)**: Start, stop, reboot, or snapshot individual guest virtual machines directly from the **Virtualization** view.
