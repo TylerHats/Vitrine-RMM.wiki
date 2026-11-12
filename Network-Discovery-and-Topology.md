@@ -1,6 +1,6 @@
-# Specialty Endpoints, Vendor APIs, Layer-2 Topology & Virtualization
+# Specialty Endpoints, Vendor APIs, Layer-2 Topology & Live Hypervisor Orchestration (`v2.5.1`)
 
-Vitrine RMM monitors agentless infrastructure, network gear, out-of-band BMCs, and specialty hardware using **known vendor REST APIs** where available and **generic TCP/TLS/SNMP/ICMP network probes** everywhere else — complete with an interactive **Step-by-Step Setup Walkthrough Modal** in the UI.
+Vitrine RMM monitors agentless infrastructure, hypervisor clusters, network gear, out-of-band BMCs, and specialty hardware using **known vendor REST APIs** where available and **generic TCP/TLS/SNMP/ICMP network probes** everywhere else — complete with an interactive **Step-by-Step Setup Walkthrough Modal** in the UI.
 
 ---
 
@@ -20,8 +20,8 @@ Manage specialty endpoints under **Network & Specialty Endpoints** (`GET`, `POST
 | **Physical Security, NVR & IoT** (`Axis`, `Verkada`, `UniFi Protect`, `HID Badge`) | `tcp_rtsp` / `https_probe` / `icmp` | NVR storage & camera stream port reachability (`554`/`443`), badge controller online heartbeat. |
 | **WAN Domain & SSL/TLS Cert Monitors** | `https_tls_cert` (Live Node `tls.connect` peer cert inspection) | Real X.509 certificate expiration countdown (`tlsDaysRemaining`), issuer check, and HTTPS status alert triggers. |
 
-### Interactive Setup Instructions Modal
-When adding any specialty endpoint in **NetworkTopologyView**, clicking **Setup Instructions** opens a vendor-specific walkthrough covering exact local account creation steps, least-privilege read-only API token scopes, required ports, and test-poll verification. All vendor API keys and SNMPv3 passphrases are encrypted at rest in the **AES-256-GCM Vault** (`enc:v1:...`), and probes enforce SSRF protection against link-local metadata addresses (`169.254.169.254`).
+### Interactive Setup Instructions Modal & Outbound SSRF Safety
+When adding any specialty endpoint in **NetworkTopologyView**, clicking **Setup Instructions** opens a vendor-specific walkthrough covering exact local account creation steps, least-privilege read-only API token scopes, required ports, and test-poll verification. All vendor API keys and SNMPv3 passphrases are encrypted at rest in the **AES-256-GCM Vault** (`enc:v1:...`), and every poll enforces `validateOutboundHostSafety()` against loopback and cloud metadata (`169.254.169.254`) DNS-rebinding targets.
 
 ---
 
@@ -32,10 +32,13 @@ When adding any specialty endpoint in **NetworkTopologyView**, clicking **Setup 
 
 ---
 
-## 3. Agentless Hypervisor & VM Lifecycle Controls
+## 3. Live Hypervisor API Sync & VM Lifecycle Controls (`virtualization/index.ts`)
 
-*   **Cluster Inventory (`GET` & `POST /api/virtualization/hosts`)**: Monitors **Proxmox VE**, **VMware ESXi**, and **Microsoft Hyper-V** hosts.
-*   **VM Power & Snapshot Orchestration (`POST /api/virtualization/hosts/:hostId/vms/:vmid/action`)**: Start, stop, reboot, or snapshot guest VMs with full RBAC & audit logging.
+Manage hypervisor clusters under **Virtualization** (`GET` & `POST /api/virtualization/hosts`, `POST /api/virtualization/hosts/:id/sync`, `POST /api/virtualization/hosts/:hostId/vms/:vmid/action`):
+
+*   **Proxmox VE (`proxmox`)**: Authenticates via vaulted `PVEAPIToken` against `/api2/json/nodes` and `/api2/json/cluster/resources` to synchronize real-time host CPU/RAM/storage utilization, QEMU VMs, and LXC containers, and dispatches live `/status/start`, `/status/stop`, `/status/reboot`, and `/snapshot` REST actions.
+*   **VMware vSphere / ESXi (`esxi` / `vsphere`)**: Authenticates via `/api/session` and queries `/api/vcenter/host` & `/api/vcenter/vm` for live guest inventory and `/api/vcenter/vm/{vm}/power` lifecycle control.
+*   **Microsoft Hyper-V (`hyperv`)**: Synchronizes guest VMs (`Get-VM`) and executes `Start-VM`, `Stop-VM`, `Restart-VM`, and `Checkpoint-VM` over the MeshCentral PowerShell relay when paired with a managed Hyper-V host, or verifies WinRM/HTTPS management port reachability (`5986`/`5985`) when agentless.
 
 ---
 
