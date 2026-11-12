@@ -15,4 +15,4 @@ Vitrine RMM resolves endpoint issues autonomously before end-users experience do
 ## 2. Centralized Scripting Library & Runtime Tokens
 
 *   **Multi-Language & RBAC Scoped (`GET`, `POST`, `PUT /api/scripts`)**: Store PowerShell, Bash, Batch, and Python runbooks scoped globally or to specific Client Tenants, with per-script RBAC role requirements (`admin`, `technician`, `readonly`) and enable/disable toggles.
-*   **Dynamic Token Injection**: Inject runtime device and custom field variables (`$vitrine.device.hostname`, `$vitrine.device.client_id`, `$vitrine.custom.asset_tag`) and choose `SYSTEM` or `User (GUI)` execution contexts.
+*   **Dynamic Token Injection & Safe Encoded Dispatch**: Inject runtime device and custom field variables (`$vitrine.device.hostname`, `$vitrine.device.client_id`, `$vitrine.custom.asset_tag`), choose `SYSTEM` or `User (GUI)` execution contexts, and dispatch runbooks via UTF-16LE / UTF-8 Base64 encoding (`-EncodedCommand` / `base64 -d`) to prevent shell metacharacter injection.

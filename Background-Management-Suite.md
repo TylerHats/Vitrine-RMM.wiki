@@ -16,6 +16,7 @@ Vitrine RMM enables technicians to troubleshoot and remediate endpoints silently
 
 *   **Process Tree (`GET /api/devices/:id/processes`)**: Live OS-aware listing of running processes with PID, user context, CPU %, RAM MB, and thread count, plus one-click process termination (`POST /api/devices/:id/processes/:pid/kill` using `taskkill /F` on Windows or `kill -9` on Linux/macOS).
 *   **Services & Daemons Controller (`GET /api/devices/:id/services`)**: Inspect and toggle Windows SCM Services, Linux `systemd` `.service` units, and macOS `launchd` daemons (`Start`, `Stop`, `Restart` via `POST /api/devices/:id/services/:name/:action`).
+*   **RBAC & Command-Injection Hardening (`v2.5.0`)**: `/ws/terminal` enforces active `technician` or `super_admin` session authentication and tenant access validation on handshake; process PIDs enforce strict integer validation and service names enforce strict `^[a-zA-Z0-9._@-]{1,128}$` whitelisting.
 
 ---
 

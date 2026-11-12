@@ -1,67 +1,57 @@
-# Architecture & Security Specification
+# Architecture & Security Specification (`v2.5.0`)
 
-Vitrine RMM is designed for zero-trust enterprise multi-tenancy and managed service provider (MSP) fleet governance.
-
----
-
-## 1. Multi-Tenancy & Data Isolation
-
-Vitrine RMM enforces strict boundaries across organizations:
-*   **Tenants (Clients)**: Independent client companies with isolated device pools, sites, user permissions, and custom policies.
-*   **Sites**: Physical offices, branches, or CIDR subnets within a tenant.
-*   **Device Roles**: Functional classifications (e.g. Domain Controller, Database Server, Workstation, POS Endpoint, Hypervisor) that determine security and reboot strictness.
+Vitrine RMM is architected around zero-trust authentication, cryptographic secret vaulting at rest, strict multi-tenant RBAC, and defense-in-depth input validation.
 
 ---
 
-## 2. Granular Role-Based Access Control (RBAC)
+## 1. Authentication & Session Architecture
 
-Vitrine RMM defines five strict permission tiers managed under **System Settings &rarr; RBAC**:
-
-| Role | Scope | Remote Control | Background Shells & Registry | Policy & Scripts | LAPS & BitLocker |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **MSP Super Admin** (`msp_super_admin`) | Global | Full (Can bypass prompt) | Full `NT AUTHORITY\SYSTEM` | Create & Deploy Global | Full (Reveal & Rotate) |
-| **Client Admin** (`client_admin`) | Single Tenant | Full within tenant | Read-Only | Manage Tenant Policies | Read-Only |
-| **Senior Technician** (`senior_tech`) | Assigned Clients | Full (Enforce consent) | Full Execution | Execute Approved | Step-Up MFA Reveal |
-| **Support Technician** (`support_tech`) | Assigned Clients | Consent Mandatory | Read-Only Tools | Execute Approved Runbooks | Denied |
-| **Auditor / Read-Only** (`auditor`) | Global or Client | Denied | Denied | Read-Only | Denied |
+*   **Zero-Default Bootstrap**: Fresh installations contain no pre-seeded user accounts. The initial `super_admin` is created interactively on first boot (`POST /api/auth/setup-initial-admin`), after which bootstrap is permanently locked (`HTTP 409`).
+*   **Memory-Hard Password Hashing (`scrypt`)**: User and guest portal passwords are salted with 16 CSPRNG bytes and hashed via `crypto.scryptSync` (`N=16384, r=8, p=1`, 64-byte key) and verified via `crypto.timingSafeEqual`.
+*   **Revocable Sessions & `HttpOnly` Cookies**: Sign-in issues a 256-bit random session token stored only as a SHA-256 digest in `user_sessions`, delivered via an `HttpOnly; SameSite=Lax` cookie (`vitrine_session`, plus `Secure` over HTTPS) and/or `Authorization: Bearer` header.
+*   **Brute-Force Rate Limiting**: Login, MFA verification, QuickSupport session creation, agent enrollment, and Guest Portal authentication enforce per-IP sliding-window rate limits (`HTTP 429`).
 
 ---
 
-## 3. RFC 6238 Step-Up TOTP MFA & Zero-Trust Secret Protection
+## 2. Server-Enforced Multi-Tenant RBAC
 
-Whenever a technician attempts to decrypt sensitive credentials — including **LAPS Local Admin Passwords**, **Escrowed BitLocker Recovery Keys**, or **Secret Custom Fields** — Vitrine RMM enforces a **Step-Up MFA Challenge** (`POST /api/auth/verify-mfa`):
-*   Validates 6-digit RFC 6238 HMAC-SHA1 TOTP codes against the configured authenticator secret (with ±1 window drift tolerance and emergency recovery code support).
-*   Every successful or failed MFA challenge is recorded in the immutable `audit_logs` table with a UUIDv4 identifier.
+Every `/api/*` request and `/ws/*` WebSocket upgrade passes through a global authentication and authorization hook:
 
----
-
-## 4. Automated LAPS Engine (Local Administrator Password Solution)
-
-Vitrine RMM eliminates shared local administrator credentials:
-*   **Unique Passwords**: Each managed endpoint generates a high-entropy password (configurable 16–32 characters) conforming to complexity requirements.
-*   **Cryptographic Vault**: Passwords are encrypted at rest using **AES-256-GCM** with unique initialization vectors (IVs) and authentication tags.
-*   **Post-Access Auto-Rotation**: Policies can enforce automatic password rotation within a configurable grace window (e.g., 2 hours) after any technician reveals a password.
-*   **Tamper-Evident Audit Trail**: Every reveal and rotation generates a collision-free UUIDv4 entry in `audit_logs`.
+| Role | Tenant Scope | Capabilities |
+| :--- | :--- | :--- |
+| **MSP Super Admin** (`super_admin`) | Global (All Clients) | Full fleet control, user/RBAC management, system settings, code signing, MeshCentral federation, client permanent deletion/purge, encrypted backups & restores, and system updates. |
+| **Technician** (`technician`) | Global or Assigned Clients | Remote KVM/Ghost/AMT sessions, background tools, patch & script execution, LAPS & BitLocker reveal (gated by Step-Up MFA), policy edits, and standard endpoint offboarding. |
+| **Client Admin** (`client_admin`) | Strictly Bound `tenant_id` | Read-only visibility strictly isolated to their assigned `tenant_id`. Cross-tenant device queries, script mutations, background shells, vault reveals, and system settings return `HTTP 403 Forbidden`. |
 
 ---
 
-## 5. Scoped Vendor / Guest Access Portal
+## 3. AES-256-GCM At-Rest Vault (`vault/index.ts`)
 
-For third-party contractors or specialized software vendors who need temporary access to specific servers without full RMM accounts:
-*   **Scoped Grants (`POST /api/guest-grants`)**: Administrators select target endpoints, expiration duration (1 hour to 7 days), and granular permissions (`can_remote_screen`, `can_ghost_session`, `can_view_telemetry`, `can_view_hardware`, `can_run_scripts`).
-*   **Isolated Portal (`/?guest_token=<grant_id>`)**: Vendors receive a dedicated portal link with a live expiration countdown timer and optional temporary username/password verification (`POST /api/guest-portal/:id/auth`).
-*   **One-Click Revocation**: Grants can be revoked immediately at any time (`DELETE /api/guest-grants/:id`).
+Sensitive secrets are never stored in plaintext in SQLite or leaked in API list responses:
+*   **Master Key Management**: Uses `VITRINE_MASTER_KEY` (when provided via environment/secret manager) or auto-generates `<DATA_DIR>/.vault-key.json` with `0600` file permissions.
+*   **Authenticated Encryption (`enc:v1:<iv>:<tag>:<ciphertext>`)**: Encrypts LAPS passwords (current & historical), BitLocker/LUKS/FileVault recovery keys, user TOTP secrets, MeshCentral API tokens, SMTP passwords, ITFlow API keys, PSA webhook secrets, specialty device API credentials, S3 offsite secret keys, backup passphrases, and per-device agent heartbeat tokens.
+*   **API Secret Stripping**: `GET /api/devices` strips `bitlocker_key` and `agent_auth_token`, returning only `has_bitlocker_key: boolean`. `GET /api/settings` masks all configured credentials (`••••••••••••`) and preserves existing encrypted secrets when masked placeholders are saved back.
 
 ---
 
-## 6. Endpoint Network Quarantine (Cyber Isolation)
+## 4. RFC 6238 Step-Up TOTP MFA, Anti-Replay & Single-Use Recovery Codes
 
-During security incidents (such as active ransomware or malware outbreak), technicians can engage one-click **Cyber Isolation**:
+Accessing high-impact vault secrets (`GET /api/devices/:id/bitlocker`, `GET /api/devices/:id/laps?reveal=true`, and `POST /api/laps/break-glass-export`) requires Step-Up MFA (`POST /api/auth/verify-mfa`):
+*   **RFC 6238 Verification**: Validates 6-digit HMAC-SHA1 TOTP codes (±1 window tolerance for clock skew).
+*   **Time-Step Anti-Replay**: Records `last_totp_step` on the user record so an intercepted 6-digit TOTP code **cannot** be replayed in another session within the same 30-second window (`HTTP 401`).
+*   **Single-Use Recovery Codes**: Users receive 8 high-entropy emergency recovery codes stored as SHA-256 digests (`recovery_codes_json`). Using a recovery code atomically removes its hash so it can never be reused.
 
-```powershell
-New-NetFirewallRule -DisplayName "VITRINE_QUARANTINE_IN" -Direction Inbound -Action Block -Profile Any -Priority 1
-New-NetFirewallRule -DisplayName "VITRINE_QUARANTINE_OUT" -Direction Outbound -Action Block -Profile Any -Priority 1
-New-NetFirewallRule -DisplayName "VITRINE_QUARANTINE_ALLOW_RMM" -Direction Outbound -Action Allow -Protocol TCP -RemotePort 443, 8080 -Priority 0
-```
+---
 
-*   All inbound and outbound LAN/Internet traffic is dropped immediately, while the TLS WebSocket tunnel back to Vitrine and MeshCentral remains open for forensic investigation and remediation.
+## 5. Customizable LAPS Engine & Offline Lockout Protection
+
+*   **Per-Tier Local Admin Username**: Customize the managed local admin account name (`laps_account_name`, default `LocalAdmin`) across Global, Client, Site, and Role policies.
+*   **Offline Rotation Deferral**: If an endpoint is offline when its scheduled rotation window arrives, Vitrine **never** rotates its vaulted password prematurely. Instead, it marks `rotation_pending_online = 1` (or skips entirely if `lifecycle_state = 'pending_offboard'`) and rotates immediately once the agent checks back in online — preventing technicians from ever being locked out of an offline machine.
+*   **Break-Glass Emergency Export**: Super Admins can generate a Step-Up MFA-gated Break-Glass LAPS export (`POST /api/laps/break-glass-export`), automatically recorded in `audit_logs`.
+
+---
+
+## 6. Scoped Vendor Guest Portal (`/guest/:id`) & Input Defenses
+
+*   **Vendor Portal**: Issues time-boxed grants (`POST /api/guest-grants`) scoped to explicit `device_ids` and granular flags. Vendors authenticate at `POST /api/guest-portal/:id/auth` (`scrypt`) to receive an HMAC-signed `X-Guest-Token`, with all vault secrets stripped from responses.
+*   **Injection, SSRF & Traversal Defenses**: Strict regex whitelisting on service names (`^[a-zA-Z0-9._@-]{1,128}$`), integer PID enforcement, `Content-Disposition` filename sanitization, backup path confinement inside `<DATA_DIR>/backups`, and link-local cloud metadata (`169.254.169.254`) SSRF blocking on network probes.
