@@ -1,72 +1,66 @@
-# MeshCentral 2 Remote Engine Integration
+# MeshCentral 2 Federation, Native Win32 PE Agents & Signing Pipeline (`v2.7.0`)
 
-Vitrine RMM leverages **MeshCentral 2** as its underlying remote execution and transport engine, pairing MeshCentral's battle-tested C/Node agent transport with Vitrine's glassmorphic orchestration portal.
+Vitrine RMM pairs **MeshCentral 2**'s battle-tested low-level agent transport, WebRTC KVM, and Intel AMT CIRA with Vitrine's native 64-bit UCRT Windows PE binaries, **QuickSupport Client Portal (`/remote`)**, multi-instance federation, and 3-stage Authenticode EV signing pipeline.
 
----
-
-## 1. Division of Responsibilities
-
-```mermaid
-graph LR
-    subgraph MeshCentral["MeshCentral 2 Engine"]
-        M1[C/C++ & Node Micro-Agent]
-        M2[TLS WebSocket Transport]
-        M3[Raw KVM Frame Scraper]
-        M4[Intel AMT / vPro CIRA]
-    end
-
-    subgraph Vitrine["Vitrine RMM Frontend & API"]
-        V1[Glassmorphic Web Portal]
-        V2[Hierarchical Policy Engine]
-        V3[LAPS & BitLocker Vault]
-        V4[Tiered WoL & vPro Provisioner]
-        V5[Bi-Directional Group Sync]
-    end
-
-    MeshCentral <== "WebSockets / WebRTC / RPC" ==> Vitrine
-```
+<p align="center">
+  <img src="images/windows-agent-live.png" alt="Native Signed Windows Agent Installer Running Live on Windows 11" width="75%" />
+</p>
 
 ---
 
-## 2. Interactive Screen Control (KVM), Headless Ghost Desktops & Intel AMT KVM (`POST /api/devices/:id/remote-session`)
+## 1. Multi-Instance MeshCentral 2 Federation & Bidirectional Sync
 
-*   **Standard Interactive KVM (`mode: 'kvm'`)**: Low-latency hardware-accelerated WebRTC video streaming (`WDDM DXGI` on Windows, `PipeWire / X11 SHM` on Linux, `ScreenCaptureKit` on macOS) with multi-monitor switching and hardware `Ctrl+Alt+Del` SAS injection.
-*   **Headless Ghost Sessions (`mode: 'ghost'` — Zero User Interference)**: Spawns a full secondary graphical desktop in the background **without disturbing the logged-in user's physical display, cursor, or audio**:
-    *   **Windows**: Uses the Vitrine Indirect Display Driver (`IddSampleDriver` Virtual Adapter `#99`) paired with an isolated Child WTS Session (`Session 2`).
-    *   **Linux**: Spawns an isolated `Xvfb :99` / headless `wlroots` Wayland virtual display output while leaving physical `seat0 / :0` untouched.
-    *   **macOS**: Initializes a secondary off-screen `CGSession` / `CGVirtualDisplay` Quartz compositor session.
-*   **Intel AMT / vPro Hardware KVM (`mode: 'amt_kvm'`)**: Connects directly to the Intel MEI hardware framebuffer (`Redfish / WS-Management Port 16994/16995 TLS`), allowing pre-boot UEFI/BIOS setup, BitLocker recovery PIN entry, and OS crash inspection.
-*   **Server-Side Compliance Recording**: Sessions are recorded into the **Session Recording Audit Vault** with SHA-256 integrity hashes and configurable stealth modes.
+*   **3-Option Primary Engine Onboarding**: Connect via Web UI Login Keys, the built-in WebSocket token generator (supporting 2FA/TOTP without saving passwords), or `meshctrl.js` CLI (`POST /api/mesh-servers/generate-token`).
+*   **Federated Multi-Server Discovery (`GET` / `POST /api/mesh-servers`)**: Federate multiple MeshCentral 2 clusters under one pane of glass (`POST /api/mesh-servers/test-discover`, `POST /api/mesh-servers/import`).
+*   **Bi-Directional Group Sync (`POST /api/meshcentral/sync`)**: Mirrors MeshCentral device groups with Vitrine client tenants cleanly and surfaces conflict alerts.
 
 ---
 
-## 3. 5-Tier Chain of Logic for Wake-on-LAN & Intel AMT/vPro via Same-Company / Same-Network Peer Relays
+## 2. Native 64-Bit UCRT Windows PE Agents & Clean 6-Section Pipeline
 
-Vitrine RMM guarantees offline endpoints are reachable by any means possible using online machines in the **same company (`tenant_id`) and same network/site (`site_id` / CIDR subnet)** via `POST /api/devices/:id/wake-on-lan` (`POST /api/devices/:id/reachability-chain`):
+Rather than serving `.ps1` downloaders to end-users or technicians, Vitrine v2.7.0 compiles **5 clean, statically C++ standalone 64-bit Windows PE executables** using **Clang + LLD + MinGW-w64 UCRT** (`ucrtbase.dll`, **exact 6 PE sections** `[.text, .rdata, .data, .pdata, .rsrc, .reloc]`, zero `msvcrt.dll`, zero `VirtualProtect`/`VirtualQuery` imports, custom per-policy multi-DPI icon & `VERSIONINFO` resources injected by `windowsPeBuilder.ts`):
 
-1.  **Tier 1 — Direct Cloud CIRA Out-of-Band Tunnel Check**: Checks if the endpoint has an active direct Intel AMT CIRA TLS tunnel to the RMM server (`intel_amt_enabled`). If cloud CIRA is sleeping or blocked by NAT, escalates to Tier 2.
-2.  **Tier 2 — Same-Company / Same-Subnet Peer-Relayed Intel AMT / vPro Power-On (`TCP 16992/16993`)**: Selects online managed peers in the **same company and same LAN subnet** to issue a local WS-Management `CIM_PowerManagementService.RequestPowerStateChange(2 - Power On / Force UEFI Setup)` command directly to the target's internal LAN IP, bypassing WAN/NAT boundaries.
-3.  **Tier 3 — Same-Subnet Multi-Peer Layer-2 WoL Magic Packet Broadcast (`UDP 7 & 9`)**: Instructs all online peers in the same company and subnet to broadcast raw Ethernet `0x0842` frames and UDP directed broadcast (`x.x.x.255:9` and `:7`) containing the `6xFF + 16xMAC` payload.
-4.  **Tier 4 — Historical Roaming Subnet & Cross-VLAN Peer Relay**: Queries `network_history` for any previous subnets the endpoint visited and dispatches both WoL Magic Packets and AMT WS-Management probes via online company peers residing in those historical VLANs.
-5.  **Tier 5 — Peer-Assisted ARP / ICMP Link-Up & Agent TLS Handshake Verification**: Has the local subnet peer verify ARP cache resolution and ICMP echo response from the target IP and transitions the endpoint status to `online`.
-6.  **Remote OS & WMI BIOS Enabler (`POST /api/devices/:id/enable-wol`)**: On online endpoints, technicians can remotely enable NIC `*WakeOnMagicPacket` properties, disable Windows Fast Startup (`HiberbootEnabled=0`), and execute Dell, HP, or Lenovo WMI BIOS commands without requiring a manual BIOS visit.
+| Native Executable Template | Purpose &amp; Execution Privilege |
+| :--- | :--- |
+| **`Install-VitrineAgent.exe`** (`vitrine-installer-template.exe`) | **Modern Fleet Agent Installer** (`requireAdministrator`) — Stops any prior service entry cleanly for zero-lock in-place upgrades, downloads EV-signed MeshCentral core binary + `vitrine-companion.exe` + `vitrine-tray.exe`, configures LAPS, enrolls hardware, and registers `VitrineAgent-Companion`. |
+| **`VitrineCompanionSetup.exe`** (`vitrine-companion-setup-template.exe`) | **Companion-Only Setup** (`requireAdministrator`) — Adds Vitrine telemetry, chat, reboot snooze, and self-healing companion components onto endpoints already running MeshAgent. |
+| **`VitrineQuickSupport.exe`** (`vitrine-quicksupport-template.exe`) | **On-Demand QuickSupport App** (`asInvoker`, no admin required) — Launches temporary support access from `/remote` using custom QuickSupport portal branding/icons and clean user-level tray/companion cleanup on exit. |
+| **`vitrine-companion.exe`** (`vitrine-companion-template.exe`) | **Background Windows Service** — Collects SMBIOS system/BIOS/DIMMs, Registry CPU, fixed volumes, NICs, BitLocker state, `Uninstall` software inventory (`300` deduplicated entries), runs offline queued tasks, and bridges two-way `unreadChats` / `tray_notify` items atomically to the desktop tray. |
+| **`vitrine-tray.exe`** (`vitrine-tray-template.exe`) | **Desktop System Tray Helper** — Tracks Windows Light/Dark system theme automatically (or enforces policy `light`/`dark` override) across tray menus and modals, renders a crisp circular **Online / Connecting / Offline** status dot alongside custom client/tier icons, handles live end-user support chat notifications/replies (`POST /api/agent/chat`), and displays policy-governed reboot snooze & countdown HUDs. |
 
----
-
-## 4. Zero-Touch Intel vPro / AMT CIRA Provisioning (Deduplicated)
-
-*   **Host-Based Provisioning (`POST /api/devices/:id/amt-provision`)**: Queries the Intel Management Engine Interface (MEI) driver and activates Client Initiated Remote Access (CIRA) to the MeshCentral server.
-*   **Unified Node Deduplication**: Binds the Intel AMT management controller directly to the existing OS agent device record in Vitrine (`intel_amt_enabled = 1`), preventing duplicate device entries in the fleet inventory.
+All executables embed per-client / per-site / per-role / QuickSupport branding config (`companion-config.json` and `PE RT_RCDATA`) and multi-resolution `.ico` resources cropped cleanly with `IconCropModal`.
 
 ---
 
-## 5. Bi-Directional MeshCentral Group Synchronization
+## 3. Cross-Distro Linux Companion & Theme-Aware Tray Parity (`v2.7.0`)
 
-*   **Sync Engine (`POST /api/meshcentral/sync`)**: Continuously mirrors MeshCentral Device Groups with Vitrine Client Tenants, importing new groups, aligning endpoint memberships by hostname/MAC, and raising actionable notifications on group conflicts.
+Vitrine delivers full **Windows feature parity on Linux endpoints** across Debian/Red Hat/Arch root bases via modular Python services generated dynamically in [`installerGenerator.ts`](../Vitrine-RMM/blob/main/backend/src/services/agent/installerGenerator.ts) and [`linuxAgentTemplates.ts`](../Vitrine-RMM/blob/main/backend/src/services/agent/linuxAgentTemplates.ts):
+
+<p align="center">
+  <img src="images/linux-agent-live.png" alt="Vitrine Linux Theme-Aware Tray and GTK3 Support Menu Running on Ubuntu Desktop" width="80%" />
+</p>
+
+*   **Cross-Distro Installer & LAPS Support**: Detects **`Debian / Ubuntu`** (`apt`, `sudo` group), **`RHEL / Fedora / Rocky / Alma`** (`dnf`/`yum`, `wheel` group, `/var/run/reboot-required` / `needs-restarting` check), and **`Arch / Manjaro`** (`pacman`, `wheel` group, kernel version drift check). Uses pure-Python HTTP fallback automatically when `curl` is absent (`has_curl: false`).
+*   **Systemd Companion Daemon (`vitrineagent-companion.service`)**: Collects atomic `/proc/stat` CPU usage, SMBIOS DMI/chassis/VM detection, `lsblk` / `lspci` / `ip` hardware inventories, software package lists (`dpkg-query` / `rpm` / `pacman`), pending OS reboot flags, and routes two-way `unreadChats` / `tray_notify` updates via `agent-status.json` + inbox/outbox IPC.
+*   **Theme-Aware GTK3 Tray & Dialogs (`vitrine-tray.py`)**: Automatically picks **`AyatanaAppIndicator3` -> `AppIndicator3` -> native `Gio.DBus` `StatusNotifierItem` (`com.canonical.dbusmenu`) -> `Gtk.StatusIcon`** for Wayland GNOME, KDE Plasma, XFCE, and X11 trays. Tracks **XDG Desktop Portal `color-scheme`**, GNOME `gsettings`, KDE `kdeglobals`, and GTK3 theme settings in real time (or honors explicit policy `light`/`dark` overrides), draws smooth anti-aliased circular **Online / Connecting / Offline** status dots in pure Python, raises desktop notifications for incoming technician messages, and provides native GTK3 **Endpoint Status**, **Message IT Support**, **Custom Info**, **Reboot Prompt**, and **non-root QuickSupport** windows — while skipping tray launch cleanly on headless servers.
 
 ---
 
-## 6. Tokenized & Authenticode-Signed Agent Installers
+## 3. QuickSupport Portal (`/remote`) & 3-Stage EV Authenticode Pipeline
 
-*   **One-Liner Deployment (`GET /api/agent/deploy` & `GET /api/agent/download`)**: Generates tenant- and site-bound PowerShell, Linux Bash, and macOS installer scripts using a 24-hour cryptographic deployment token.
-*   **Automated Code Signing**: When Code Signing is enabled in Settings, Windows PowerShell deployment scripts are automatically signed via the configured Cloud HSM / SignPath webhook (with Authenticode signature blocks) and logged against the required PSA ticket number.
+<p align="center">
+  <img src="images/quicksupport-portal.png" alt="Vitrine QuickSupport On-Demand Portal" width="82%" />
+</p>
+
+*   **3-Stage Authenticode & RFC 3161 Pipeline (`POST /sign`)**:
+    1. **Core Agent Binary Caching**: Signs and verifies the native MeshCentral core executable once under `data/signed-agents/` (`GET /api/agent/mesh-binary`).
+    2. **Companion & Tray Signing**: Signs `vitrine-companion.exe` and `vitrine-tray.exe` with client/policy branding before delivery (`GET /api/agent/binary`).
+    3. **Outer Installer / Script Signing**: Signs `Install-VitrineAgent.exe`, `VitrineQuickSupport.exe`, and dynamic PowerShell automation scripts before live execution (`wrapPowerShellExecutionIfSigningEnabled()`), enforcing `Get-AuthenticodeSignature -Status Valid` when `code_signing_strict_verify` is enabled.
+
+---
+
+## 4. Remote Control, Headless Ghost Sessions, Intel vPro/AMT & 5-Tier Peer WoL
+
+*   **Interactive KVM, View-Only, Headless Ghost & vPro KVM (`POST /api/devices/:id/remote-session`)**: Launches isolated MS2 sharing links for `interactive` DXGI/PipeWire/ScreenCaptureKit desktop, `ghost` background sessions, `view_only`, and hardware `amt_kvm` (rejecting non-Intel AMD/ARM endpoints cleanly with HTTP `400`).
+*   **Intel AMT / vPro CIRA (`POST /api/devices/:id/provision-amt`)**: Deduplicates AMT hardware controllers onto the OS endpoint record (`intel_amt_enabled = 1`).
+*   **5-Tier Subnet-Peer Wake-on-LAN (`POST /api/devices/:id/wake-on-lan`, `POST /api/devices/:id/enable-wol`)**: Escalates from Direct Cloud CIRA -> Same-Tenant Peer AMT -> Directed Subnet Peer WoL Broadcast -> Historical Roaming Subnet Relay -> Peer ARP/ICMP handshake check.

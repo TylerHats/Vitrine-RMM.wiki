@@ -1,72 +1,54 @@
-# Installation & Setup Guide
+# Installation & Setup Guide (`v2.7.0`)
 
-This guide covers everything required to deploy Vitrine RMM in production, whether running as a bare-metal background service on Debian/Ubuntu or within a containerized Docker Compose environment.
+This guide covers deploying **Vitrine RMM v2.7.0** cleanly on bare-metal Debian/Ubuntu (`systemd`) or via multi-architecture Docker Compose (`linux/amd64` & `linux/arm64`).
 
 ---
 
 ## 1. System Requirements
 
-### Hardware Prerequisites
+### Hardware & Toolchain Prerequisites
 *   **CPU**: 2 Cores minimum (4 Cores recommended for fleets > 500 endpoints).
-*   **RAM**: 2 GB minimum (4 GB+ recommended).
-*   **Disk**: 20 GB free storage (SSD NVMe recommended for high-frequency telemetry caching).
+*   **RAM**: 2 GB minimum (4 GB+ recommended; 4 GB swap/RAM recommended when compiling native Windows PE templates from source).
+*   **Disk**: 20 GB free storage (NVMe SSD recommended for SQLite WAL & telemetry caching).
+*   **Runtime & Native Windows PE Build Toolchain** (bare-metal only — pre-baked in Docker images):
+    *   **Node.js 20+** and `npm`
+    *   **`clang`**, **`lld`**, and **`mingw-w64`** (`g++-mingw-w64-x86-64`, `binutils-mingw-w64-x86-64`) to compile all 5 native 64-bit UCRT Windows PE templates cleanly in `backend/windows-agent/build.sh`.
 *   **Network Ports**:
-    *   `8080/tcp` — Vitrine RMM Web Dashboard & API (can be reverse proxied via Nginx/Caddy on 443).
-    *   `443/tcp` (or `4430/tcp`) — MeshCentral 2 WebSocket agent tunnel and WebRTC media stream.
-
-### Supported Operating Systems
-*   Debian 12 (Bookworm) / Debian 11 (Bullseye)
-*   Ubuntu 24.04 LTS / Ubuntu 22.04 LTS
-*   Docker 24.0+ & Docker Compose v2+
+    *   `8080/tcp` — Vitrine RMM Web UI & REST/WebSocket control plane (place behind Nginx, Caddy, Traefik, or Cloudflare Tunnel with TLS termination).
+    *   `443/tcp` (or `4430/tcp`) — MeshCentral 2 agent tunnel and WebRTC/relay traffic.
 
 ---
 
-## 2. Automated Bare-Metal Installation (Debian / Ubuntu)
-
-Vitrine RMM provides an automated installation script that checks dependencies, installs dependencies, compiles production frontend and backend bundles, and registers a `systemd` background service:
+## 2. Automated Bare-Metal Installation (`systemd`)
 
 ```bash
-# Clone the repository
 git clone https://github.com/TylerHats/Vitrine-RMM.git
 cd Vitrine-RMM
-
-# Run automated installer
 chmod +x install.sh
 ./install.sh
 ```
 
-### What `install.sh` Performs:
-1. Validates Node.js (18+) and npm.
-2. Installs workspace, backend, and frontend dependencies.
-3. Compiles the modern React 18 frontend into static assets in `frontend/dist`.
-4. Compiles the TypeScript backend into `backend/dist`.
-5. Generates `/etc/systemd/system/vitrine-rmm.service`.
-6. Enables and starts the background service on system boot.
+### What `install.sh` Performs
+1. Verifies **Node.js 20+** & `npm` and checks for `clang`, `lld`, and `mingw-w64`.
+2. Installs dependencies cleanly across root, `frontend/`, and `backend/` (`npm ci`).
+3. Builds the React 18 frontend (`frontend/dist`) and TypeScript backend + 5 native Windows UCRT PE templates (`backend/dist/windows-agents/*.exe`).
+4. Locks `./data`, `./data/signed-agents`, and `./data/signing-staging` down with `chmod 700` while preserving existing `.env` secrets across upgrades.
+5. Safely installs and starts `/etc/systemd/system/vitrine-rmm.service` without interfering with any existing MeshCentral 2 installation on the same host.
 
-### Managing the Service via Systemd:
+### Managing `vitrine-rmm.service`
 ```bash
-# Check status
 sudo systemctl status vitrine-rmm
-
-# View live service journal logs
 sudo journalctl -u vitrine-rmm -f
-
-# Restart service
 sudo systemctl restart vitrine-rmm
-
-# Stop service
-sudo systemctl stop vitrine-rmm
 ```
 
 ---
 
-## 3. Docker Compose Deployment
+## 3. Multi-Arch Docker Compose Deployment (`linux/amd64` & `linux/arm64`)
 
-Vitrine RMM provides a multi-stage production Docker container and compose definition:
+Use **named Docker volumes** (`vitrine_data` and `vitrine_branding`) so Docker initializes `/app/data` and `/app/branding` with non-root `node:node` (`1000:1000`) ownership automatically:
 
 ```yaml
-version: '3.8'
-
 services:
   vitrine-rmm:
     image: tylerhats/vitrine-rmm:latest
@@ -74,43 +56,52 @@ services:
     ports:
       - "8080:8080"
     volumes:
-      - ./data:/app/data
-      - ./branding:/app/branding
+      - vitrine_data:/app/data
+      - vitrine_branding:/app/branding
     environment:
       - PORT=8080
       - DATA_DIR=/app/data
+      - BRANDING_DIR=/app/branding
       - NODE_ENV=production
+      - VITRINE_DOCKER=true
+      # Set ONLY when running behind a trusted reverse proxy (Nginx/Caddy/Traefik/Cloudflare Tunnel)
+      # - VITRINE_TRUST_PROXY=true
+      # - VITRINE_PUBLIC_URL=https://rmm.example.com
     restart: unless-stopped
+
+volumes:
+  vitrine_data:
+  vitrine_branding:
 ```
 
-### Launching the Stack:
+To also launch an isolated co-packaged MeshCentral 2 container:
 ```bash
-docker compose up -d
+docker compose --profile full-stack up -d
 ```
 
-### Backing Up Docker Data:
-All database schemas, policy configurations, and credentials persist in `./data`. To create a hot backup:
-```bash
-tar -czvf vitrine_backup_$(date +%F).tar.gz ./data ./branding
-```
+For full container environment variables, see [`DOCKER_README.md`](https://github.com/TylerHats/Vitrine-RMM/blob/main/DOCKER_README.md).
 
 ---
 
-## 4. First-Run Setup & Onboarding Wizard
+## 4. First-Run Super Admin Bootstrap & Setup Wizard
 
-Once Vitrine RMM is running, navigate to `http://localhost:8080` in your web browser. 
+1. **Create Initial MSP Super Admin & Verify TOTP**: Fresh databases contain zero default/demo credentials. You must enroll an RFC 6238 authenticator app, record your **8 single-use emergency recovery codes**, and verify a live 6-digit code before unlocking the control plane.
+2. **Guided Setup Wizard**:
+   *   **Branding & QuickSupport Portal**: Configure your brand name, crop a custom logo/icon with `IconCropModal`, and customize the `/remote` QuickSupport portal route and domain.
+   *   **3-Option MeshCentral 2 Integration**: Connect via (A) MeshCentral Web UI Login Key, (B) in-app WebSocket Login Token auto-generator (supports 2FA without storing passwords), or (C) `meshctrl.js` CLI.
+   *   **Reverse Proxy, EV Signing, OIDC & Key Escrow**: Validate proxy forwarding & TLS, point to an optional Authenticode signing microservice (`POST /sign`), configure OIDC (`S256 PKCE`) SSO, and export your `.vrmm-backup.gz` recovery passphrase.
 
-Click **Setup Wizard** in the sidebar to configure:
-1. **Branding & Aesthetics**: Set your custom organization name, upload custom logos, select primary accent colors, and choose your preferred glassmorphic blur intensity.
-2. **MeshCentral 2 Engine**: Input your MeshCentral server URL and API credentials token to link your remote execution engine.
-3. **Outbound SMTP**: Configure your corporate SMTP relay (host, port, TLS credentials, sender address) for instant alert dispatches.
-4. **SSO / Authentik Integration**: Connect your OpenID Connect issuer URL and Client ID for enterprise authentication.
+<p align="center">
+  <img src="images/settings-overview.png" alt="Vitrine RMM Focused Settings & Branding" width="90%" />
+</p>
+
+> **Focused Settings Navigation & Cross-Distro Linux Onboarding (`v2.7.0`)**: **Settings** opens directly on **Users, Clients & Roles** rather than dumping every configuration card at once (with focused category tabs and an **All Sections** view available anytime). When onboarding **Linux** endpoints, generated installers (`permanent`, `companion_only`, and non-root `quicksupport`) natively detect **Debian/Ubuntu (`apt`)**, **RHEL/Fedora/Rocky/Alma (`dnf`/`yum`)**, and **Arch/Manjaro (`pacman`)**, work even without `curl` via built-in Python urllib fallback, and automatically skip desktop tray launch cleanly on headless servers.
 
 ---
 
 ## 5. Clean Uninstallation
 
-To cleanly stop background services, remove build caches, and optionally wipe database files:
 ```bash
 ./uninstall.sh
 ```
+Optionally cleans only Vitrine companion agents across managed endpoints (leaving MeshAgent intact), exports a final backup, removes `vitrine-rmm.service`, and preserves any separate host MeshCentral installation.

@@ -1,25 +1,36 @@
-# Patch Management, CVE Tracking & Deployments
+# Patch Management, Deep Telemetry, Software Catalog & CVE Tracking (`v2.7.0`)
 
-Vitrine RMM unifies Windows Update orchestration, NVD CVE vulnerability scoring, OEM driver catalogs, and third-party application patching.
+Vitrine RMM unifies live endpoint hardware telemetry, OS patch orchestration, NVD CVE vulnerability correlation, centralized package deployment, and OEM firmware alignment.
 
----
-
-## 1. OS & Third-Party Patch Management
-
-*   **Fleet Patch Scan (`POST /api/patches/scan`)**: Triggers an immediate update discovery scan across online endpoints.
-*   **Single & Bulk Approvals (`POST /api/patches/:id/approve` & `POST /api/patches/approve-bulk`)**: Approve individual KBs or bulk-approve all pending updates within a category, with configurable canary deferral windows.
-*   **DISM / WUSA Patch Rollback (`POST /api/patches/:id/rollback`)**: One-click uninstallation and rollback of problematic updates.
+<p align="center">
+  <img src="images/device-detail-telemetry.png" alt="Device Detail Hardware Specs and Software CVE Inventory" width="90%" />
+</p>
 
 ---
 
-## 2. Software Inventory & CVE Vulnerability Remediation
+## 1. Deep Native Hardware & Software Inventory
 
-*   **CVE & CVSS v3.1 Scoring (`GET /api/devices/:id/software`)**: Installed software packages are correlated against NVD CVE records, displaying CVSS v3.1 severity badges and CVE identifiers.
-*   **One-Click Auto-Remediation (`POST /api/devices/:id/software/:softId/upgrade`)**: Vulnerable applications supported by Winget/Apt can be upgraded in one click from the **Software & CVEs** tab, automatically clearing the CVE flag and logging the upgrade.
+*   **Windows & Linux Native Inventory Parity (`v2.7.0`)**: `vitrine-companion.exe` (Windows C++) and `vitrine-companion.py` (Debian/Ubuntu, RHEL/Fedora/Rocky/Alma, Arch/Manjaro) collect SMBIOS system/board/BIOS/TPM/DIMMs, CPU frequency/core data, `lsblk`/fixed volumes, `lspci`/GPUs, NIC IPv4/MAC addresses, BitLocker/LUKS encryption state, and OS software/package inventories (`Uninstall` registry, `dpkg-query`, `rpm`, `pacman`) alongside **range-aware `1H / 6H / 24H / 7D / 30D` historical telemetry charts** (`TelemetryCharts`) with adaptive date+time axes and a streamlined `More Actions` Device Detail toolbar.
+*   **On-Demand Sync (`Sync Inventory` & `Deep Hardware Scan`)**: Capture hardware drift events (SMBIOS UUID, RAM, disk, NIC changes) cleanly in **Audit & Drift History**.
 
 ---
 
-## 3. OEM Hardware Catalogs & Tray Reboot Governance
+## 2. OS Patch Management & KB Blacklist
 
-*   **OEM Catalog Integration**: Synchronizes with **Dell Command | Update (DCU)**, **Lenovo Commercial Vantage**, and **HP Image Assistant (HPIA)** for BIOS and chipset firmware alignment.
-*   **Tray Snooze & Forced Countdown HUD**: Governed by the active policy's `max_snooze_hours` and `final_countdown_sec`, giving end-users predictable snooze windows before displaying a non-intrusive bottom-left countdown timer.
+*   **Fleet Patch Scan (`POST /api/patches/scan`)**: Triggers immediate update discovery across online endpoints.
+*   **Single & Bulk Approvals (`POST /api/patches/:id/approve`, `POST /api/patches/approve-bulk`)**: Approve pending KBs individually or in bulk respecting maintenance windows and canary deferral rings.
+*   **KB Blacklist & Rollback**: Suppress problematic KBs globally/per-tenant (`/api/patches/blacklist`) or trigger remote `DISM` / `WUSA` uninstallation (`POST /api/patches/:id/rollback`).
+
+---
+
+## 3. Software Inventory, Package Catalog & CVE Remediation
+
+*   **NVD CVE Correlation (`GET /api/devices/:id/software`)**: Maps discovered software against vulnerability metadata with CVSS severity badges and one-click upgrades (`POST /api/devices/:id/software/:softId/upgrade`).
+*   **Software Package Catalog**: Deploy **Winget**, **Chocolatey**, **Apt**, **DNF**, **Pacman**, **Homebrew**, or uploaded **MSI / DEB / EXE** installers under `data/packages/` across tenants and Smart Groups.
+
+---
+
+## 4. OEM Catalogs & Tray Reboot Governance
+
+*   **OEM Driver & BIOS Alignment**: Integrates with **Dell Command | Update (DCU)**, **Lenovo Commercial Vantage**, and **HP Image Assistant (HPIA)**.
+*   **Tray Snooze & Forced Countdown HUD**: Enforces each endpoint's effective `max_snooze_hours` and `final_countdown_sec` natively inside both **Windows (`vitrine-tray.exe`)** and **Linux (`vitrine-tray.py` GTK3 reboot prompt)** while automatically falling back silently on headless Linux servers.

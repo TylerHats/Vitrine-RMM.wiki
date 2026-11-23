@@ -1,40 +1,45 @@
-# Silent Background Management Suite (Windows, Linux & macOS Feature Parity)
+# Silent Background Management Suite (`v2.7.0`)
 
-Vitrine RMM enables technicians to troubleshoot and remediate endpoints silently in the background without interrupting the logged-in user or starting a remote screen session, with full feature parity across **Windows**, **Linux**, and **macOS**.
+Vitrine RMM enables technicians to troubleshoot and remediate endpoints silently in the background without interrupting the logged-in user or starting a remote screen session, with feature parity across **Windows**, **Linux**, and **macOS**.
+
+<p align="center">
+  <img src="images/background-tools-terminal.png" alt="Live MS2 ConPTY Background Management Suite Terminal" width="90%" />
+</p>
 
 ---
 
-## 1. Interactive Live PTY Terminals (`/ws/terminal`)
+## 1. Interactive Live ConPTY Terminals (`/ws/terminal`)
 
-*   **Dynamic Execution Context Toggle (`runAs=system|user`)**: Technicians can switch on the fly between elevated **`SYSTEM` / `root`** context (`NT AUTHORITY\SYSTEM` Session 0 service token on Windows, `root` UID 0 on Linux/macOS) and the **`Current Logged-In User`** (`CORP\User` token duplication on Windows, `ubuntu` UID 1000 on Linux, `tylerhats` UID 501 on macOS).
-*   **Multi-Shell Interpreter Selection (`shell=powershell|cmd|bash|sh|zsh`)**: Choose between `PowerShell 7/5.1` and `CMD.exe` on Windows, `bash` and `POSIX sh` on Linux, or `zsh` and `bash` on macOS.
-*   **Cross-Platform Command Parity**: Supports `whoami`, `id`, `hostname`, `uname -a`, `sw_vers`, `Get-Process` / `ps aux`, `Get-Service` / `systemctl` / `launchctl`, `Get-BitLockerVolume` / `fdesetup` / `cryptsetup`, `ipconfig` / `ip a` / `ifconfig`, `df -h`, `free -m`, `systeminfo`, `gpupdate /force`, and `winget` / `brew` / `apt` commands with instant output streaming.
+*   **Dynamic Execution Context Toggle (`runAs=system|user`)**: Switch live between elevated **`NT AUTHORITY\SYSTEM` / `root`** context and the **`Logged-In User`** context (`SYSTEM` Service Token vs console session UID).
+*   **Multi-Shell Selection (`shell=powershell|cmd|bash|sh|zsh`)**: Choose `PowerShell 7/5.1` or `CMD.exe` on Windows, `bash` or `sh` on Linux, and `zsh` or `bash` on macOS.
+*   **Bulletproof Windows PowerShell Dispatch (`v2.7.0`)**: Single-line probes execute cleanly inline via MeshAgent `type: 2`, while multi-line scripts, scripts with `#` comments, or explicit `exit N` codes automatically stream with UTF-8 BOM staging and exact `__VITRINE_RC` exit-code propagation.
 
 ---
 
 ## 2. Silent Process & Services / Daemons Manager
 
-*   **Process Tree (`GET /api/devices/:id/processes`)**: Live OS-aware listing of running processes with PID, user context, CPU %, RAM MB, and thread count, plus one-click process termination (`POST /api/devices/:id/processes/:pid/kill` using `taskkill /F` on Windows or `kill -9` on Linux/macOS).
-*   **Services & Daemons Controller (`GET /api/devices/:id/services`)**: Inspect and toggle Windows SCM Services, Linux `systemd` `.service` units, and macOS `launchd` daemons (`Start`, `Stop`, `Restart` via `POST /api/devices/:id/services/:name/:action`).
+*   **Process Tree (`GET /api/devices/:id/processes`)**: Live listing of top running processes with PID, user context, CPU %, RAM MB, and thread count, plus remote termination (`POST /api/devices/:id/processes/:pid/kill`).
+*   **Services & Daemons Controller (`GET /api/devices/:id/services`)**: Inspect and manage Windows SCM Services (`Get-Service`), Linux `systemd` units, and macOS `launchd` daemons (`Start`, `Stop`, `Restart` via `POST /api/devices/:id/services/:name/:action`).
 
 ---
 
-## 3. Stateful Registry, `sysctl` & `.plist` Configuration Editor
+## 3. Stateful Registry, `sysctl` & `.plist` Editor
 
 *   **Browse & Mutate (`GET`, `POST`, `DELETE /api/devices/:id/registry`)**:
-    *   **Windows**: Navigate registry hives (`HKLM`, `HKCU`), inspect values, and create, update, or delete `REG_SZ`, `REG_DWORD`, and `REG_MULTI_SZ` entries.
-    *   **Linux**: Inspect and modify `/etc/sysctl.d` kernel hardening parameters (`net.ipv4.ip_forward`, `vm.swappiness`, `fs.file-max`) and `/etc/ssh/sshd_config` directives.
-    *   **macOS**: Inspect and modify `/Library/Preferences/*.plist` and `defaults` domains (`com.vitrine.agent.plist`, `com.apple.alf.plist` Application Layer Firewall & Gatekeeper settings).
+    *   **Windows**: Navigate registry hives (`HKLM`, `HKCU`), inspect values, and create/update/delete `REG_SZ`, `REG_DWORD`, `REG_BINARY`, and `REG_MULTI_SZ` entries.
+    *   **Linux**: Inspect and modify `/etc/sysctl.d` kernel parameters and `/etc/ssh/sshd_config` settings.
+    *   **macOS**: Inspect and modify `/Library/Preferences/*.plist` and `defaults` domains.
 
 ---
 
 ## 4. Dual-Pane Remote File Manager
 
-*   **Filesystem Operations (`GET` & `POST /api/devices/:id/files`)**: Browse Windows NTFS (`C:\`), Linux FHS (`/etc`, `/var`, `/opt`, `/home`), and macOS APFS (`/Applications`, `/Library`, `/System`, `/Users`) directories, create new folders (`mkdir`), and delete files (`delete`) directly over the background management channel.
+*   **Filesystem Operations (`GET` / `POST /api/devices/:id/files` & `GET /api/devices/:id/files/download`)**: Browse Windows NTFS, Linux FHS, and macOS APFS paths, upload files, download remote files, create folders (`mkdir`), and delete files (`delete`) directly over the encrypted background channel.
 
 ---
 
-## 5. Cross-Platform Event Logs & Scheduled Tasks / Cron / Launchd
+## 5. Event Logs, Scheduled Tasks & Two-Way Tray Chat
 
-*   **Unified Event Log Viewer (`GET /api/devices/:id/eventlogs`)**: Filter Windows Event Logs (`System`, `Application`, `Security`), Linux `journald` / `auth.log` / `kern.log`, and macOS Unified Logs (`system.log`, `securityd`, `kernel`, `install.log`) by channel and severity (`Critical`, `Error`, `Warning`, `Information`).
-*   **Scheduled Tasks, Cron & Launchd (`GET` & `POST /api/devices/:id/tasks`)**: Inspect and trigger immediate execution (`run`), `enable`, or `disable` across Windows Task Scheduler jobs, Linux `cron` & `systemd` `.timer` units, and macOS `launchd` periodic jobs.
+*   **Unified Event Log Viewer (`GET /api/devices/:id/eventlogs`)**: Query Windows Event Logs (`System`, `Application`, `Security`), Linux `journald`, and macOS Unified Logs.
+*   **Scheduled Tasks, Cron & Launchd (`GET` & `POST /api/devices/:id/tasks`)**: View non-noise Windows Task Scheduler tasks, Linux timers/cron, and macOS `launchd` jobs, and trigger `run`, `enable`, or `disable`.
+*   **Two-Way Endpoint Tray Chat (`GET`/`POST /api/devices/:id/chat` & `POST /api/agent/chat`)**: Technician messages sent from Device Detail queue into `tray_notify` / `unreadChats` for atomic balloon/desktop notification delivery across both **Windows** (`vitrine-companion.exe` -> `vitrine-tray.exe`) and **Linux** (`vitrine-companion.py` -> `vitrine-tray.py`), while end-users can message technicians back directly from their themed system tray (`Message IT Support`).

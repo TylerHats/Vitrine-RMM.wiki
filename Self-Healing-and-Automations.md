@@ -1,18 +1,26 @@
-# Self-Healing Watchdogs & Script Orchestration
+# Self-Healing Watchdogs, Cron Automations & Script Library (`v2.7.0`)
 
-Vitrine RMM resolves endpoint issues autonomously before end-users experience downtime or open support tickets.
-
----
-
-## 1. Condition Monitoring & Circuit-Breaker Flap Protection
-
-*   **Watchdog Monitors (`GET`, `POST`, `PUT`, `DELETE /api/self-healing`)**: Define condition monitors for stopped services, low disk space, sustained CPU load, or memory pressure paired with an automated remediation script.
-*   **On-Demand Fleet Evaluation (`POST /api/self-healing/evaluate`)**: Evaluates all enabled monitors across the fleet, executes remediation runbooks, and records execution transcripts in `remediation_logs` (`GET /api/self-healing/logs`).
-*   **Circuit-Breaker Safeguards**: If a remediation triggers more times per hour than permitted by the device's policy (`self_healing_max_hourly_runs`), Vitrine trips the circuit breaker, halts further retries to prevent resource exhaustion, and automatically dispatches a High-Priority PSA incident ticket.
+Vitrine RMM automates remediation, recurring fleet maintenance, and MSP runbook execution with zero code-interpolation injection risks.
 
 ---
 
-## 2. Centralized Scripting Library & Runtime Tokens
+## 1. Self-Healing Watchdogs & Circuit-Breaker Flap Protection
 
-*   **Multi-Language & RBAC Scoped (`GET`, `POST`, `PUT /api/scripts`)**: Store PowerShell, Bash, Batch, and Python runbooks scoped globally or to specific Client Tenants, with per-script RBAC role requirements (`admin`, `technician`, `readonly`) and enable/disable toggles.
-*   **Dynamic Token Injection**: Inject runtime device and custom field variables (`$vitrine.device.hostname`, `$vitrine.device.client_id`, `$vitrine.custom.asset_tag`) and choose `SYSTEM` or `User (GUI)` execution contexts.
+*   **Condition Monitors (`GET`, `POST`, `PUT`, `DELETE /api/self-healing`)**: Watch stopped services, disk pressure, sustained CPU load, or memory thresholds and pair them with automated remediation runbooks.
+*   **Fleet Evaluation & History (`POST /api/self-healing/evaluate`, `GET /api/self-healing/logs`)**: Evaluates watchdogs continuously and records live remediation output.
+*   **Circuit-Breaker Safeguards**: If remediation triggers more times per hour than permitted by `self_healing_max_hourly_runs`, Vitrine trips the circuit breaker, halts repetitive restarts, and dispatches a High-Priority PSA ticket + alert incident.
+
+---
+
+## 2. Script Library & Typed Runtime Parameters (`VITRINE_PARAM_<NAME>`)
+
+*   **Multi-Language & RBAC-Scoped (`GET` / `POST` / `PUT` / `DELETE /api/scripts`, `POST /api/scripts/:id/run`)**: Store **PowerShell**, **Bash**, **CMD**, and **Python** scripts scoped globally or per Client Tenant with role requirements (`technician`, `super_admin`).
+*   **Zero Code Interpolation (`VITRINE_PARAM_*`)**: Script inputs are passed exclusively via validated environment variables (`$env:VITRINE_PARAM_TAG` / `$VITRINE_PARAM_TAG`) rather than substituting raw strings into script code.
+*   **EV Authenticode Script Signing & Clean Exit Capture (`v2.7.0`)**: When script signing is enabled (`code_signing_enabled` + `code_signing_sign_scripts`), PowerShell runbooks are signed at runtime via `POST /sign`, verified with `Get-AuthenticodeSignature` when `strict_verify` is active, and executed cleanly over single-line MeshCentral `runcommands` with exact numeric `exit_code` reporting.
+
+---
+
+## 3. Scheduled Cron Automations & Runbook Documentation
+
+*   **Scheduled Automations**: Run maintenance scripts, patch scans, or compliance reports on cron schedules targeting explicit Devices, Sites, Tenants, or dynamic **Smart Groups**.
+*   **MSP Documentation, SOPs & Runbooks (`DocumentationView`)**: Write Markdown SOPs with embedded AES-256-GCM **vault secret blocks** (requiring Step-Up MFA to reveal) and one-click linked script execution against endpoints.
