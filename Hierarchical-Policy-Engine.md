@@ -1,4 +1,4 @@
-# Hierarchical Policy Inheritance Engine (`v2.7.0`)
+# Hierarchical Policy Inheritance Engine (`v2.8.0`)
 
 Vitrine RMM features a 4-tier cascading policy engine (plus a dedicated QuickSupport On-Demand profile) designed to balance MSP-wide standards with granular client, branch, and server role overrides.
 
@@ -45,12 +45,12 @@ Vitrine also performs **cross-platform Device Role auto-detection** (SMBIOS chas
 | **Step-Up MFA for Secrets** | Require RFC 6238 TOTP code before revealing LAPS/BitLocker | `Enabled` | `Enabled` |
 | **Hardware &amp; Network Drift** | Track SMBIOS/PCI changes and rogue subnet transitions | `Enabled` | `Enabled` |
 | **Self-Healing Flap Limit** | Max remediation runs per hour before tripping circuit breaker | `3 runs/hr` | `1 run/hr` |
-| **Branding &amp; Icon Override** | Custom PNG/ICO embedded into generated `.exe`s, `vitrine-tray.exe` &amp; Linux tray | Inherit Parent | Client / Role / QuickSupport |
+| **Branding &amp; Icon Override** | Custom PNG/ICO embedded into generated `.exe`s, native Linux `.deb`/`.rpm` + GTK3 confirm dialogs, `vitrine-tray.exe` &amp; Linux tray | Inherit Parent | Client / Role / QuickSupport |
 | **Tray Theme Mode (`tray_theme`)** | `auto` (follow OS Light/Dark preference) or explicit `light` / `dark` override across Windows &amp; Linux | `auto` | `dark` (or `light`) |
 
 ---
 
 ## 3. Condition Alert Matrix & Effective Policy Inspector
 
-*   **Policy Condition Alerts**: Define per-tier threshold rules (sustained CPU, memory, disk usage, offline grace, pending reboot age) dispatched cleanly to Slack, Microsoft Teams, Discord, PagerDuty, webhooks, or SMTP.
+*   **Policy Condition Alerts & ITFlow / PSA Ticket Notes (`v2.8.0`)**: Define per-tier threshold rules (sustained CPU, memory, disk usage, offline grace, pending reboot age) dispatched cleanly to Slack, Microsoft Teams, Discord, PagerDuty, webhooks, or SMTP — plus automated PSA/ITFlow ticket creation with configurable recurring **ITFlow Update Notes** (`Add PSA Update Notes` + `Note: Internal` / `Note: Public`) suppressed cleanly during maintenance windows.
 *   **Live Effective Policy Inspector (`GET /api/policies/effective/:deviceId`)**: Selecting any device in **Policies** displays the **Active Inheritance Chain** and final resolved settings applied to that endpoint.

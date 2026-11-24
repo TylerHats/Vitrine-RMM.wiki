@@ -1,4 +1,4 @@
-# Architecture & Security Specification (`v2.7.0`)
+# Architecture & Security Specification (`v2.8.0`)
 
 Vitrine RMM enforces zero-trust MSP multi-tenancy, cryptographic secret vaulting, OpenID Connect (`S256 PKCE`) SSO, and granular RBAC across the entire control plane.
 
@@ -24,6 +24,7 @@ Super Admins can create **Custom Roles** and issue **Scoped REST API Keys (`vrmm
 *   **Local Scrypt Auth + Mandatory MFA**: Passwords are hashed with memory-hard `scrypt` (`N=16384`). Every user enrolls an RFC 6238 TOTP authenticator secret with 8 hashed single-use recovery codes.
 *   **OpenID Connect (`Auth Code + S256 PKCE`) SSO**: Supports `Authentik`, `Keycloak`, `Pocket ID`, `Okta`, and `Entra ID` with cookie-bound & server-verified `state`, `PKCE` verifier, `nonce`, asymmetric JWKS verification, immutable `(issuer, sub)` identity binding, and verified-email (`email_verified=true`) matching against pre-registered RBAC accounts.
 *   **Session-Verified WebSockets & CSRF Protection**: `/ws/*` upgrades validate allowed `Origin` headers, re-verify session revocation on every live terminal/telemetry frame, and enforce `X-Vitrine-CSRF: 1` on mutating cookie-authenticated requests.
+*   **Native Agent WebSocket Auth & Filter Redaction (`v2.8.0`)**: Persistent `/ws/agent` upgrades authenticate endpoints using per-device tokens (`x-vitrine-agent-token` / `agentAuthToken`), while `Devices` advanced query filters (`/api/devices/query` & `/api/devices/filter-options`) automatically exclude `secret`-type Custom Attributes.
 *   **Strict CSP & SSRF Guards**: Enforces `script-src 'self'; object-src 'none'` and DNS-pinned, non-redirecting outbound fetch validation blocking cloud metadata (`169.254.169.254`, `metadata.google.internal`, `100.100.100.200`), link-local, CGNAT, and unapproved private networks.
 
 ---
@@ -41,7 +42,7 @@ Decrypting protected secrets, revealing recovery kits, or executing sensitive fl
 
 ## 4. Verified Automated LAPS Engine
 
-*   **Live Endpoint Push Before Vault Commit**: When provisioning or rotating LAPS (`POST /api/devices/:id/laps/rotate`), Vitrine pushes and verifies password updates live over MeshCentral 2 before committing encrypted secrets into `laps_vault` (preventing lockout if an endpoint is unreachable).
+*   **Live Endpoint Push Before Vault Commit**: When provisioning or rotating LAPS (`POST /api/devices/:id/laps/rotate`), Vitrine pushes and verifies password updates live over native `/ws/agent` WebSockets or MeshCentral 2 before committing encrypted secrets into `laps_vault` (preventing lockout if an endpoint is unreachable).
 *   **Policy Controls**: Configurable password length/mode, rotation cadence, rotate-after-reveal grace timers, SID `-500` built-in Administrator disablement, and old-account cleanup (`disable` / `delete` / `keep`).
 *   **Offline Break-Glass Export**: Emergency LAPS + BitLocker inventory exports (`POST /api/laps/break-glass-export`) protected by Step-Up MFA.
 

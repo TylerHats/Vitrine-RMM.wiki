@@ -1,4 +1,4 @@
-# Encrypted Backups, Maintenance Windows & System Updates (`v2.7.0`)
+# Encrypted Backups, Maintenance Windows & System Updates (`v2.8.0`)
 
 Vitrine RMM includes native encrypted control-plane snapshots, Step-Up MFA recovery key escrow, S3 offsite replication, quiet maintenance scheduling, and Docker/systemd upgrade automation.
 
@@ -21,9 +21,9 @@ Vitrine RMM includes native encrypted control-plane snapshots, Step-Up MFA recov
 
 ---
 
-## 3. Docker & Bare-Metal System Updates (`v2.7.0`)
+## 3. Docker & Bare-Metal System Updates (`v2.8.0`)
 
-*   **Update Detection (`GET /api/updater/status`, `POST /api/updater/channel`, `POST /api/updater/notify`)**: Checks GitHub Releases (`VITRINE_GITHUB_REPO`) against the running instance version (`v2.7.0`).
-*   **Bare-Metal Self-Update (`POST /api/updater/execute`)**: Under native Linux `systemd` installs (when `VITRINE_DOCKER` is `false` and `VITRINE_DISABLE_GIT_SELF_PULL` is not `true`), creates an automatic pre-upgrade backup, fetches the target release commit, builds `frontend/` & `backend/` (including native 6-section Windows UCRT templates), and restarts `vitrine-rmm.service` with automatic rollback on failure.
+*   **Update Detection (`GET /api/updater/status`, `POST /api/updater/channel`, `POST /api/updater/notify`)**: Checks GitHub Releases (`VITRINE_GITHUB_REPO`) against the running instance version (`v2.8.0`, SQLite Schema `v19`).
+*   **Bare-Metal Self-Update (`POST /api/updater/execute`)**: Under native Linux `systemd` installs (when `VITRINE_DOCKER` is `false` and `VITRINE_DISABLE_GIT_SELF_PULL` is not `true`), creates an automatic pre-upgrade backup, fetches the target release commit, builds `frontend/` & `backend/` (including native 6-section Windows UCRT PE templates and Linux `x86_64`/`arm64` C++17 POSIX agents), and restarts `vitrine-rmm.service` with automatic rollback on failure.
 *   **Immutable Container Upgrades (`VITRINE_DOCKER=true`)**: Surfaces exact pull/recreate commands (`docker compose pull && docker compose up -d`) while preserving `/app/data` and `/app/branding` volumes cleanly.
 

@@ -1,4 +1,4 @@
-# Offboarding Lifecycle, Data Archive Vault & Compliance Purging (`v2.7.0`)
+# Offboarding Lifecycle, Data Archive Vault & Compliance Purging (`v2.8.0`)
 
 Vitrine RMM separates active operational endpoints from offboarded devices and departing clients so critical recovery secrets (**BitLocker/FileVault/LUKS keys**, **LAPS passwords**, **audit logs**, and **hardware history**) are never lost accidentally during offboarding.
 
@@ -19,7 +19,7 @@ Vitrine RMM separates active operational endpoints from offboarded devices and d
 
 ## 2. Data Archive Vault vs. Permanent Destruction
 
-*   **Fleet Lifecycle Tabs (`Fleet Dashboard`)**: Technicians can toggle cleanly between:
+*   **Fleet Lifecycle Tabs (`Devices`)**: Technicians can toggle cleanly on the dedicated `Devices` page between:
     *   `Active Fleet` — Normal online/offline monitored machines
     *   `Pending Offboard Queue` — Endpoints mid-teardown awaiting final decommissioning
     *   `Data Archive Vault` — Read-only archived records preserving AES-256-GCM encrypted LAPS & BitLocker recovery keys

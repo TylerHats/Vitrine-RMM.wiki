@@ -1,4 +1,4 @@
-# Network Appliances, Discovery, Topology & Hypervisors (`v2.7.0`)
+# Network Appliances, Discovery, Topology & Hypervisors (`v2.8.0`)
 
 Vitrine RMM leverages online managed endpoints as subnet probes to monitor agentless network gear over SNMPv2c/v3, ICMP, and vendor-native APIs alongside hypervisor cluster orchestration.
 

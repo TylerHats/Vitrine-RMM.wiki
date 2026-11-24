@@ -1,6 +1,6 @@
-# Installation & Setup Guide (`v2.7.0`)
+# Installation & Setup Guide (`v2.8.0`)
 
-This guide covers deploying **Vitrine RMM v2.7.0** cleanly on bare-metal Debian/Ubuntu (`systemd`) or via multi-architecture Docker Compose (`linux/amd64` & `linux/arm64`).
+This guide covers deploying **Vitrine RMM v2.8.0** cleanly on bare-metal Debian/Ubuntu (`systemd`) or via multi-architecture Docker Compose (`linux/amd64` & `linux/arm64`).
 
 ---
 
@@ -8,11 +8,13 @@ This guide covers deploying **Vitrine RMM v2.7.0** cleanly on bare-metal Debian/
 
 ### Hardware & Toolchain Prerequisites
 *   **CPU**: 2 Cores minimum (4 Cores recommended for fleets > 500 endpoints).
-*   **RAM**: 2 GB minimum (4 GB+ recommended; 4 GB swap/RAM recommended when compiling native Windows PE templates from source).
+*   **RAM**: 2 GB minimum (4 GB+ recommended; 4 GB swap/RAM recommended when compiling native Windows PE & Linux POSIX C++17 templates from source).
 *   **Disk**: 20 GB free storage (NVMe SSD recommended for SQLite WAL & telemetry caching).
-*   **Runtime & Native Windows PE Build Toolchain** (bare-metal only — pre-baked in Docker images):
+*   **Runtime & Native Agent Build Toolchains** (bare-metal only — pre-baked in Docker images):
     *   **Node.js 20+** and `npm`
-    *   **`clang`**, **`lld`**, and **`mingw-w64`** (`g++-mingw-w64-x86-64`, `binutils-mingw-w64-x86-64`) to compile all 5 native 64-bit UCRT Windows PE templates cleanly in `backend/windows-agent/build.sh`.
+    *   **`clang`**, **`lld`**, and **`mingw-w64`** (`g++-mingw-w64-x86-64`, `binutils-mingw-w64-x86-64`) to compile all 5 native 64-bit UCRT Windows PE templates in `backend/windows-agent/build.sh`.
+    *   **`g++`** plus cross-compiler **`g++-aarch64-linux-gnu`** (on `x86_64`) or **`g++-x86-64-linux-gnu`** (on `arm64`) to compile desktop & headless C++17 Linux native binaries (`vitrine-agent-linux-{x86_64,arm64}` and `-headless-*`) in `backend/posix-agent/build.sh`.
+    *   *(Optional macOS Universal builds)*: macOS binaries require Apple's proprietary `MacOSX.sdk` and therefore cannot bundle SDK headers inside public Linux Docker images. Build natively on a macOS runner/CI workflow (`backend/posix-agent/build.sh`), or supply `osxcross` (`oa64-clang++`/`o64-clang++` + `lipo`) or drop a prebuilt binary at `backend/posix-agent/prebuilt/vitrine-agent-macos-universal`.
 *   **Network Ports**:
     *   `8080/tcp` — Vitrine RMM Web UI & REST/WebSocket control plane (place behind Nginx, Caddy, Traefik, or Cloudflare Tunnel with TLS termination).
     *   `443/tcp` (or `4430/tcp`) — MeshCentral 2 agent tunnel and WebRTC/relay traffic.
@@ -29,9 +31,9 @@ chmod +x install.sh
 ```
 
 ### What `install.sh` Performs
-1. Verifies **Node.js 20+** & `npm` and checks for `clang`, `lld`, and `mingw-w64`.
+1. Verifies **Node.js 20+** & `npm` and checks/installs `clang`, `lld`, `mingw-w64`, and the POSIX cross-compiler (`g++-aarch64-linux-gnu` / `g++-x86-64-linux-gnu`).
 2. Installs dependencies cleanly across root, `frontend/`, and `backend/` (`npm ci`).
-3. Builds the React 18 frontend (`frontend/dist`) and TypeScript backend + 5 native Windows UCRT PE templates (`backend/dist/windows-agents/*.exe`).
+3. Builds the React 18 frontend (`frontend/dist`) and TypeScript backend + 5 native Windows UCRT PE templates (`backend/dist/windows-agents/*.exe`) + 4 Linux x86_64/ARM64 C++17 native agents (`backend/dist/posix-agents/`).
 4. Locks `./data`, `./data/signed-agents`, and `./data/signing-staging` down with `chmod 700` while preserving existing `.env` secrets across upgrades.
 5. Safely installs and starts `/etc/systemd/system/vitrine-rmm.service` without interfering with any existing MeshCentral 2 installation on the same host.
 
@@ -95,7 +97,7 @@ For full container environment variables, see [`DOCKER_README.md`](https://githu
   <img src="images/settings-overview.png" alt="Vitrine RMM Focused Settings & Branding" width="90%" />
 </p>
 
-> **Focused Settings Navigation & Cross-Distro Linux Onboarding (`v2.7.0`)**: **Settings** opens directly on **Users, Clients & Roles** rather than dumping every configuration card at once (with focused category tabs and an **All Sections** view available anytime). When onboarding **Linux** endpoints, generated installers (`permanent`, `companion_only`, and non-root `quicksupport`) natively detect **Debian/Ubuntu (`apt`)**, **RHEL/Fedora/Rocky/Alma (`dnf`/`yum`)**, and **Arch/Manjaro (`pacman`)**, work even without `curl` via built-in Python urllib fallback, and automatically skip desktop tray launch cleanly on headless servers.
+> **Focused Settings, Dedicated Devices Inventory & Linux Onboarding (`v2.8.0`)**: **Fleet Dashboard** now focuses exclusively on fleet health cards/metrics while mass endpoint management lives on the dedicated **Devices** page (`DevicesView` with clickable column sorting and searchable `+ More Filters`). When onboarding **Linux** endpoints, Vitrine serves native click-to-run **`.deb` / `.rpm`** GUI installers with GTK3 confirmation dialogs alongside **Headless Linux Server** agents (`.sh` or packages) and OS-auto-detecting **`/remote` QuickSupport** downloads with `curl`/`wget` fallback one-liners.
 
 ---
 

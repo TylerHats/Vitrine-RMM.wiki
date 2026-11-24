@@ -1,4 +1,4 @@
-# Patch Management, Deep Telemetry, Software Catalog & CVE Tracking (`v2.7.0`)
+# Patch Management, Deep Telemetry, Software Catalog & CVE Tracking (`v2.8.0`)
 
 Vitrine RMM unifies live endpoint hardware telemetry, OS patch orchestration, NVD CVE vulnerability correlation, centralized package deployment, and OEM firmware alignment.
 
@@ -10,7 +10,7 @@ Vitrine RMM unifies live endpoint hardware telemetry, OS patch orchestration, NV
 
 ## 1. Deep Native Hardware & Software Inventory
 
-*   **Windows & Linux Native Inventory Parity (`v2.7.0`)**: `vitrine-companion.exe` (Windows C++) and `vitrine-companion.py` (Debian/Ubuntu, RHEL/Fedora/Rocky/Alma, Arch/Manjaro) collect SMBIOS system/board/BIOS/TPM/DIMMs, CPU frequency/core data, `lsblk`/fixed volumes, `lspci`/GPUs, NIC IPv4/MAC addresses, BitLocker/LUKS encryption state, and OS software/package inventories (`Uninstall` registry, `dpkg-query`, `rpm`, `pacman`) alongside **range-aware `1H / 6H / 24H / 7D / 30D` historical telemetry charts** (`TelemetryCharts`) with adaptive date+time axes and a streamlined `More Actions` Device Detail toolbar.
+*   **Windows & Linux Native Inventory Parity (`v2.8.0`)**: `vitrine-companion.exe` (Windows C++) and `vitrine-agent` C++17 `posix-desktop` / `posix-headless` (Debian/Ubuntu, RHEL/Fedora/Rocky/Alma, Arch/Manjaro) collect SMBIOS system/board/BIOS/TPM/DIMMs, CPU frequency/core data, `lsblk`/fixed volumes, `lspci`/GPUs, NIC IPv4/MAC addresses, BitLocker/LUKS encryption state, and OS software/package inventories (`Uninstall` registry, `dpkg-query`, `rpm`, `pacman`) — queryable across the dedicated `Devices` `+ More Filters` builder (`/api/devices/query`) and synchronized to ITFlow assets from `DeviceDetailView` — alongside **range-aware `1H / 6H / 24H / 7D / 30D` historical telemetry charts** (`TelemetryCharts`) with adaptive date+time axes and a streamlined `More Actions` Device Detail toolbar.
 *   **On-Demand Sync (`Sync Inventory` & `Deep Hardware Scan`)**: Capture hardware drift events (SMBIOS UUID, RAM, disk, NIC changes) cleanly in **Audit & Drift History**.
 
 ---

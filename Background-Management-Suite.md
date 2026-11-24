@@ -1,4 +1,4 @@
-# Silent Background Management Suite (`v2.7.0`)
+# Silent Background Management Suite (`v2.8.0`)
 
 Vitrine RMM enables technicians to troubleshoot and remediate endpoints silently in the background without interrupting the logged-in user or starting a remote screen session, with feature parity across **Windows**, **Linux**, and **macOS**.
 
@@ -12,7 +12,7 @@ Vitrine RMM enables technicians to troubleshoot and remediate endpoints silently
 
 *   **Dynamic Execution Context Toggle (`runAs=system|user`)**: Switch live between elevated **`NT AUTHORITY\SYSTEM` / `root`** context and the **`Logged-In User`** context (`SYSTEM` Service Token vs console session UID).
 *   **Multi-Shell Selection (`shell=powershell|cmd|bash|sh|zsh`)**: Choose `PowerShell 7/5.1` or `CMD.exe` on Windows, `bash` or `sh` on Linux, and `zsh` or `bash` on macOS.
-*   **Bulletproof Windows PowerShell Dispatch (`v2.7.0`)**: Single-line probes execute cleanly inline via MeshAgent `type: 2`, while multi-line scripts, scripts with `#` comments, or explicit `exit N` codes automatically stream with UTF-8 BOM staging and exact `__VITRINE_RC` exit-code propagation.
+*   **Persistent `/ws/agent` `rpc_exec` & Bulletproof PowerShell Dispatch (`v2.8.0`)**: Both Windows (`vitrine-companion.exe` over WinHTTP WSS) and Linux/macOS (`vitrine-agent` C++17 `posix-desktop`/`posix-headless` over OpenSSL WSS) support direct `rpc_exec` command & telemetry streaming over `/ws/agent` with automatic HTTP/MeshCentral fallback. On MeshCentral PowerShell paths, single-line probes execute cleanly inline via MeshAgent `type: 2`, while multi-line scripts, scripts with `#` comments, or explicit `exit N` codes stream with UTF-8 BOM staging and exact `__VITRINE_RC` exit-code propagation.
 
 ---
 
@@ -42,4 +42,5 @@ Vitrine RMM enables technicians to troubleshoot and remediate endpoints silently
 
 *   **Unified Event Log Viewer (`GET /api/devices/:id/eventlogs`)**: Query Windows Event Logs (`System`, `Application`, `Security`), Linux `journald`, and macOS Unified Logs.
 *   **Scheduled Tasks, Cron & Launchd (`GET` & `POST /api/devices/:id/tasks`)**: View non-noise Windows Task Scheduler tasks, Linux timers/cron, and macOS `launchd` jobs, and trigger `run`, `enable`, or `disable`.
-*   **Two-Way Endpoint Tray Chat (`GET`/`POST /api/devices/:id/chat` & `POST /api/agent/chat`)**: Technician messages sent from Device Detail queue into `tray_notify` / `unreadChats` for atomic balloon/desktop notification delivery across both **Windows** (`vitrine-companion.exe` -> `vitrine-tray.exe`) and **Linux** (`vitrine-companion.py` -> `vitrine-tray.py`), while end-users can message technicians back directly from their themed system tray (`Message IT Support`).
+*   **Two-Way Endpoint Tray Chat (`GET`/`POST /api/devices/:id/chat` & `POST /api/agent/chat`)**: Technician messages sent from Device Detail queue into `tray_notify` / `unreadChats` for atomic balloon/desktop notification delivery across both **Windows** (`vitrine-companion.exe` -> `vitrine-tray.exe`) and **Linux** (`vitrine-agent` POSIX C++17 + `vitrine-tray.py`), while end-users can message technicians back directly from their themed system tray (`Message IT Support`).
+*   **Per-Device ITFlow Asset Card (`DeviceDetailView`)**: View linked ITFlow client/asset identity (`vitrine-rmm` URL & asset badge), manually trigger `Sync Asset Now` or `Pull From ITFlow`, or unlink an asset directly inside Device Detail.
