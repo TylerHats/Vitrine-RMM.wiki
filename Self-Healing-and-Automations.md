@@ -6,7 +6,7 @@ Vitrine RMM automates remediation, script change governance, custom-field ingest
 
 ## 1. Self-Healing Watchdogs & Circuit-Breaker Flap Protection
 
-*   **Condition Monitors (`GET`, `POST`, `PUT`, `DELETE /api/self-healing`)**: Watch stopped services, disk pressure, sustained CPU/RAM load, SMART disk warnings, or **Windows Event ID Alerting** (`event_log_match` rules querying Log, Event IDs, Source, Level, and count/window via incremental `wevtutil`/`EvtQuery`) and pair with automated remediation runbooks.
+*   **Condition Monitors (`GET`, `POST`, `PUT`, `DELETE /api/self-healing`)**: Watch stopped services, disk pressure, sustained CPU/RAM load, SMART disk warnings, or **Windows Event ID Alerting** (`event_log_match` rules matching Log, Event IDs, Source, and Level from native Windows Event Log collection via `ReadEventLogW`) and pair with automated remediation runbooks.
 *   **Cooldown, Post-Verify & Failure Escalation**: Enforces remediation cooldowns, max retries per hour, post-run verification checks, automatic escalation alerts on failure, and **PSA Ticket Auto-Close** when conditions clear cleanly.
 
 ---

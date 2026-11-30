@@ -10,7 +10,7 @@ Vitrine RMM connects operational alerts, self-healing incidents, technician note
 *   **Rich Periodic & Per-Device Asset Sync (`POST /api/itflow/sync-assets`, `POST /api/devices/:id/itflow-sync`)**: Populates OS, make/model, serial, LAN & public IPs, MAC, logged-in user, notes, and status in ITFlow with payload-hash diffing.
 *   **Two-Way Tickets, Notes, Time & Auto-Close (`psa_ticketing` Module for Built-In Queue, OFF by Default)**:
     *   Connect **ITFlow**, **HaloPSA**, **ConnectWise Manage**, **Autotask**, **Syncro**, and **Zammad** with AES-256-GCM encrypted credentials.
-    *   Tracks `psa_ticket_external_id` & `psa_provider` per alert incident, automatically appending resolution notes and **closing/resolving linked external PSA tickets** when conditions clear or self-healing succeeds.
+    *   Tracks `external_ticket_id` & `external_provider` per alert incident, automatically appending resolution notes and **closing/resolving linked external PSA tickets** when conditions clear or self-healing succeeds.
 
 ---
 
@@ -23,30 +23,32 @@ Vitrine RMM connects operational alerts, self-healing incidents, technician note
 
 ## 3. Server-Side PDF Executive QBR Reports (`QbrReportModal`)
 
-*   **Server-Side `pdfkit` PDF Generator (`GET /api/reports/qbr.pdf?tenant_id=...`)**: Generates branded multi-page PDF reports (Fleet Health Index, Patch Compliance, CVE Exposure, Hardware Lifecycle, SLA/Tickets, Security & Backups — zero copyright text).
+*   **Server-Side `pdfkit` PDF Generator (`GET /api/reports/qbr.pdf?tenant_id=...`)**: Generates branded multi-page PDF reports (Fleet Health Index, Patch Compliance, CVE Exposure, Hardware Lifecycle, SLA/Tickets, Security & Backups — clean white-label branding footer).
 *   **Scheduled Monthly / Quarterly Delivery (`GET`/`POST`/`DELETE /api/reports/qbr/schedules`, `POST /api/reports/qbr/send-now`)**: Automatically emails client PDF QBRs via SMTP on recurring schedules.
 
 ---
 
 ## 4. Core REST & WebSocket API Reference (`v3.0.0`)
 
-Authenticate REST integrations using **Scoped API Keys (`Authorization: Bearer vrmm_live_...`)** bound to explicit tenant scopes and RBAC permissions (`audit:read`, `devices:read`, `scripts:run`, etc.). Browser cookie sessions also require `X-Vitrine-CSRF: 1` on mutating requests.
+Authenticate REST integrations using **Scoped API Keys (`Authorization: Bearer vrmm_live_...`)** bound to explicit tenant scopes and RBAC permissions (`audit:read`, `devices:read`, `scripts:run`, etc.). Browser cookie sessions also require `X-Vitrine-CSRF: 1` on mutating requests. *(Note: active `/api/mdm-profiles` routes were removed in `v3.0.0`.)*
 
 *   **Platform Modules, Search & Proxy Self-Tests**:
+    *   `GET /api/modules`, `PUT /api/modules` (and `POST /api/modules`) — Read and update Global Admin Feature Modules.
     *   `GET /api/search?q=...&tenantId=...` — Deep Exact/Similar Global Search with matched-field badges.
     *   `POST /api/proxy-tls/test`, `/upload-probe`, `GET /download-probe`, `/timeout-probe`, `WS /ws/proxy-selftest`
     *   `POST /api/signing/test-sign` — Live end-to-end Authenticode signing verification test.
 *   **Audit Integrity & Scripts**:
     *   `GET /api/audit-logs/verify` — Verify HMAC-SHA256 hash chain across all audit records.
     *   `GET /api/scripts/:id/versions`, `POST /api/scripts/:id/rollback/:versionId`
-*   **Fleet, Telemetry, Files & Background Tools**:
+*   **Fleet, Telemetry, Patching, Files & Background Tools**:
     *   `GET /api/devices`, `GET /api/devices/:id`, `POST /api/devices/query`, `GET /api/devices/filter-options`
     *   `POST /api/devices/:id/telemetry/deep-scan`, `GET .../telemetry/extended`, `POST .../reveal-os-key`, `POST .../software/:softId/uninstall`, `POST .../defender/apply`
+    *   `POST /api/patches/:id/rollback`, `POST /api/patches/third-party-auto`
     *   `GET /api/devices/:id/processes-tree`, `POST .../processes/:pid/kill-tree`, `POST .../services/:name/startup-type`
     *   `POST /api/devices/:id/registry/search`, `POST .../value-full`, `DELETE .../key`, `GET .../os-config`
     *   `POST /api/devices/:id/tasks/create`, `PUT .../tasks/update`, `DELETE .../tasks/:name`, `GET`/`POST`/`DELETE /api/devices/:id/startup-items`
     *   `POST /api/devices/:id/files/chunked-upload/init|chunk|finalize`, `GET .../files/chunked-download`, `GET`/`POST .../files/permissions`
-    *   `POST /api/devices/:id/send-notice`, `GET /api/devices/:id/banner-acks`, `POST /api/agent/banner-ack`
+    *   `POST /api/devices/:id/send-notice`, `GET /api/devices/:id/banner-acks`, `POST /api/agent/banner-ack`, `POST /api/agent/filevault-escrow`
 *   **Relays, L2 Topology, Redfish, Backups, Shadow IT, Migrations & AMT**:
     *   `GET /api/relays`, `PUT /api/relays/tenant/:tenantId`, `PUT /api/relays/site/:siteId`, `GET /api/devices/:id/relay-assignments`
     *   `GET /api/discovery/links`, `POST /api/discovery/lldp-walk`, `POST /api/network-appliances/:id/redfish/inspect|action`
@@ -56,9 +58,12 @@ Authenticate REST integrations using **Scoped API Keys (`Authorization: Bearer v
     *   `GET /api/amt/status`, `POST /api/amt/generate-cert`, `POST /api/devices/:id/amt/provision-mebx|reveal-mebx|power`
 *   **Remote Control, Ghost Sessions, Recordings & OTA**:
     *   `POST /api/devices/:id/remote-session` (`mode: 'interactive' | 'view_only' | 'ghost' | 'amt_kvm'`), `POST /api/remote-sessions/:sessionId/stop`
+    *   `POST /api/remote-sessions/:id/elevate`, `POST /api/devices/:id/remote-session/consent-bypass`, `POST /api/devices/:id/lock-screen`
     *   `GET /api/agent/ota-manifest`, `GET /api/agent/ota-binary/:platform`, `POST /api/devices/:id/ota-update`
 *   **WebSockets**:
     *   `/ws/agent` — Native persistent WSS agent control plane (telemetry, `rpc_exec`, PTY multiplex, media stream, dynamic banners).
     *   `/ws/media/:sessionId` — Binary video frame (`VMF1`) + input/control relay with server-side `ffmpeg` VP8 `.webm` recording.
     *   `/ws/terminal` — Multi-tab ConPTY / `forkpty` interactive shells (`{ type: 'data', data }`).
     *   `/ws/telemetry` — Real-time Web UI CPU, RAM, and Network telemetry streams.
+    *   `/ws/proxy-selftest` — Live reverse proxy WebSocket upgrade, ping/pong, and binary echo probe.
+    *   `/ws/amt-kvm/:deviceId` — Raw Intel AMT port `16994` (`KVMR`) redirection WebSocket bridge.

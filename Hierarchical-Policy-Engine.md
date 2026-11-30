@@ -38,7 +38,7 @@ Vitrine RMM features a 4-tier cascading policy engine (plus a dedicated QuickSup
 *   **Visual Banner & Reboot Prompt Editor (`PoliciesView` & `POST /api/devices/:id/send-notice`)**:
     *   Design custom glassmorphic desktop banners with live preview, scope targeting (**Global / Client / Site / Role / Device**), custom header labels, accent colors, `Open URL`, `Acknowledge`, and `Dismiss` buttons.
     *   **Reboot Banner Mode**: Adds `Reboot Now`, configurable **Snooze interval dropdown** (`15m`, `30m`, `60m`, `120m`, `240m`), max cumulative snooze cap, live countdown timer, and optional force-reboot expiry.
-    *   **Cross-OS Native Delivery & Telemetry (`POST /api/agent/banner-ack`, `GET /api/devices/:id/banner-acks`)**: Delivered live over WSS `/ws/agent` (with HTTP check-in fallback) and rendered natively via Win32 custom-painted dialogs (`vitrine-tray.exe` with `banner-ack-outbox.json` handoff), Linux desktop notification/dialog helpers, and macOS `VitrineHelper` `NSWindow` — recording `acknowledge`, `dismiss`, `snooze`, `open_url`, and `reboot_now` events back to Vitrine.
+    *   **Cross-OS Native Delivery & Telemetry (`POST /api/agent/banner-ack`, `GET /api/devices/:id/banner-acks`)**: Delivered live over WSS `/ws/agent` (with HTTP check-in fallback) and rendered natively via Win32 custom-painted dialogs (`vitrine-tray.exe` with `banner-ack-outbox.json` handoff), Linux desktop notification/dialog helpers (`zenity`/`kdialog`/`notify-send`), and macOS `VitrineHelper` `NSAlert` dialogs — recording `acknowledge`, `dismiss`, `snooze`, `open_url`, and `reboot_now` events back to Vitrine.
 
 ---
 
@@ -47,7 +47,7 @@ Vitrine RMM features a 4-tier cascading policy engine (plus a dedicated QuickSup
 | Attribute | Description | Default Global | Role Example (Server) |
 | :--- | :--- | :--- | :--- |
 | **Telemetry Interval** | Frequency of CPU, RAM, and disk reporting | `30s` | `10s` (High frequency) |
-| **Remote Consent & Lock Check** | Require user consent; auto-detect lock/login screens (`#9`) and timeout action | `Yes (True)` | `No (False)` (Unattended) |
+| **Remote Consent & Lock Check** | Require user consent; auto-detect lock/login screens and timeout action | `Yes (True)` | `No (False)` (Unattended) |
 | **Max Tray Snooze & Countdown** | Max cumulative reboot snooze hours and forced countdown HUD timer | `8h / 300s` | `24h / Disabled` |
 | **Automated LAPS Rotation** | Rotation cadence, password length/mode, custom local admin username | `30d / Random` | `14d / High Entropy` |
 | **Step-Up MFA for Secrets** | Require RFC 6238 TOTP before revealing LAPS/OS Keys/BitLocker | `Enabled` | `Enabled` |

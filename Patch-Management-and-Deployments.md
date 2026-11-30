@@ -22,7 +22,7 @@ Vitrine RMM (`v3.0.0`) expands endpoint visibility with deep telemetry scans, en
 
 *   **Full Package Manager Coverage**: Captures Windows `Uninstall` registry (`UninstallString` & `QuietUninstallString`), Linux **`apt`**, **`dnf`/`yum`**, **`pacman`**, **`snap`**, and **`flatpak`**, and macOS `softwareupdate`, `/Applications`, `pkgutil`, and `brew`.
 *   **1-Click Silent Uninstall (`POST /api/devices/:id/software/:softId/uninstall`)**: Uninstalls Windows MSI/EXE packages silently or executes `apt`/`dnf`/`pacman`/`snap`/`flatpak` removal directly from **Device Detail** with live output and inventory refresh.
-*   **OS & OEM Drivers + Automated 3rd-Party Patching (`POST /api/patches/third-party-auto`)**: Classifies OS & OEM updates (`Monitor`, `Approve`, `Install`, `Delay`, `Schedule`), correlates NVD CVEs, integrates Dell DCU / Lenovo / HP CLI tools, enforces KB Blacklist & App Blacklist rules, and manages rollbacks.
+*   **OEM Driver Inventory & Automated OS/3rd-Party Patching**: Deep telemetry inventories signed OEM hardware drivers (`oem_drivers_json` via `Win32_PnPSignedDriver`), classifies OS updates (`Monitor`, `Approve`, `Install`, `Delay`, `Schedule`), correlates NVD CVEs, supports KB Blacklist + OS patch rollback (`POST /api/patches/:id/rollback`), and dispatches automated 3rd-party upgrades (`POST /api/patches/third-party-auto`) via `winget`, `brew`, or `apt`/`dnf` *(note: automated Dell DCU / Lenovo / HP CLI tools and per-package blacklist filtering inside `third-party-auto` are not yet implemented)*.
 
 ---
 

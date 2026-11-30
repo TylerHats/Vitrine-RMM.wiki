@@ -30,7 +30,7 @@ Super Admins can create **Custom Roles**, issue **Scoped REST API Keys (`vrmm_li
 
 *   **Local Scrypt Auth + Mandatory MFA**: Passwords are hashed with memory-hard `scrypt` (`N=16384`). Every user enrolls an RFC 6238 TOTP authenticator secret with 8 hashed single-use recovery codes.
 *   **OpenID Connect (`Auth Code + S256 PKCE`) SSO**: Supports `Authentik`, `Keycloak`, `Pocket ID`, `Okta`, and `Entra ID` with cookie-bound & server-verified `state`, `PKCE` verifier, `nonce`, asymmetric JWKS verification, immutable `(issuer, sub)` identity binding, and verified-email (`email_verified=true`) matching against pre-registered RBAC accounts.
-*   **Session-Verified WebSockets & CSRF Protection**: `/ws/*` upgrades (`/ws/agent`, `/ws/media/:sessionId`, `/ws/terminal`, `/ws/telemetry`, `/ws/proxy-selftest`) validate allowed `Origin` headers, re-verify session revocation live, and enforce `X-Vitrine-CSRF: 1` on mutating cookie-authenticated requests.
+*   **Session-Verified WebSockets & CSRF Protection**: `/ws/*` upgrades (`/ws/agent`, `/ws/media/:sessionId`, `/ws/terminal`, `/ws/telemetry`, `/ws/proxy-selftest`, `/ws/amt-kvm/:deviceId`) validate allowed `Origin` headers, re-verify session revocation live, and enforce `X-Vitrine-CSRF: 1` on mutating cookie-authenticated requests.
 *   **Native Agent Auth & Secret-Field Redaction**: Persistent `/ws/agent` upgrades authenticate endpoints using per-device tokens (`x-vitrine-agent-token` / `agentAuthToken`), while Global Search (`/api/search`) and Devices advanced filters (`/api/devices/query`) strictly exclude `secret`-type Custom Attributes.
 *   **Strict CSP & SSRF Guards**: Enforces `script-src 'self'; object-src 'none'` and DNS-pinned, non-redirecting outbound fetch validation blocking cloud metadata (`169.254.169.254`, `metadata.google.internal`, `100.100.100.200`), link-local, CGNAT, and unapproved private networks.
 
@@ -45,7 +45,7 @@ All sensitive credentials use **`AES-256-GCM`** authenticated encryption (`enc:v
 
 Decrypting protected secrets, revealing OS Product Keys/recovery kits, or purging archives requires an active **Step-Up TOTP MFA Challenge** (`POST /api/auth/verify-mfa`).
 
-*   **Outbound SMTP High-Priority Direct Routing & Health Digests**: Alert rules and global notification settings support `direct_email_recipients` and `direct_email_user_ids` to dispatch high/critical alerts immediately via TLS SMTP while optionally scheduling Daily/Weekly Health Digests (`POST /api/smtp/digest-now`) and leaving lower-severity alerts in the Web UI / PSA queue.
+*   **Outbound SMTP High-Priority Direct Routing & Health Digests**: Alert rules support `directEmailRecipients` and `directEmailUserIds`, paired with global `high_priority_email_recipients` fallback for critical/warning alerts, to dispatch urgent emails via TLS SMTP while optionally scheduling Daily/Weekly Health Digests (`POST /api/smtp/digest-now`) and leaving lower-severity alerts in the Web UI / PSA queue.
 
 ---
 
