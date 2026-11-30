@@ -1,6 +1,6 @@
-# Patch Management, Deep Telemetry, Software Catalog & CVE Tracking (`v2.8.0`)
+# Patch Management, Deep Telemetry, 1-Click Uninstall & Shadow IT (`v3.0.0`)
 
-Vitrine RMM unifies live endpoint hardware telemetry, OS patch orchestration, NVD CVE vulnerability correlation, centralized package deployment, and OEM firmware alignment.
+Vitrine RMM (`v3.0.0`) expands endpoint visibility with deep telemetry scans, encrypted OS Product Key escrow, real NVMe/SATA SMART health, cross-OS package managers with 1-click silent uninstall, Defender + 3rd-party AV/EDR status, and modular Shadow IT discovery.
 
 <p align="center">
   <img src="images/device-detail-telemetry.png" alt="Device Detail Hardware Specs and Software CVE Inventory" width="90%" />
@@ -8,29 +8,26 @@ Vitrine RMM unifies live endpoint hardware telemetry, OS patch orchestration, NV
 
 ---
 
-## 1. Deep Native Hardware & Software Inventory
+## 1. Deep Telemetry Scan, Encrypted OS Product Keys & Real SMART (`telemetryDeepScan.ts`)
 
-*   **Windows & Linux Native Inventory Parity (`v2.8.0`)**: `vitrine-companion.exe` (Windows C++) and `vitrine-agent` C++17 `posix-desktop` / `posix-headless` (Debian/Ubuntu, RHEL/Fedora/Rocky/Alma, Arch/Manjaro) collect SMBIOS system/board/BIOS/TPM/DIMMs, CPU frequency/core data, `lsblk`/fixed volumes, `lspci`/GPUs, NIC IPv4/MAC addresses, BitLocker/LUKS encryption state, and OS software/package inventories (`Uninstall` registry, `dpkg-query`, `rpm`, `pacman`) — queryable across the dedicated `Devices` `+ More Filters` builder (`/api/devices/query`) and synchronized to ITFlow assets from `DeviceDetailView` — alongside **range-aware `1H / 6H / 24H / 7D / 30D` historical telemetry charts** (`TelemetryCharts`) with adaptive date+time axes and a streamlined `More Actions` Device Detail toolbar.
-*   **On-Demand Sync (`Sync Inventory` & `Deep Hardware Scan`)**: Capture hardware drift events (SMBIOS UUID, RAM, disk, NIC changes) cleanly in **Audit & Drift History**.
-
----
-
-## 2. OS Patch Management & KB Blacklist
-
-*   **Fleet Patch Scan (`POST /api/patches/scan`)**: Triggers immediate update discovery across online endpoints.
-*   **Single & Bulk Approvals (`POST /api/patches/:id/approve`, `POST /api/patches/approve-bulk`)**: Approve pending KBs individually or in bulk respecting maintenance windows and canary deferral rings.
-*   **KB Blacklist & Rollback**: Suppress problematic KBs globally/per-tenant (`/api/patches/blacklist`) or trigger remote `DISM` / `WUSA` uninstallation (`POST /api/patches/:id/rollback`).
+*   **On-Demand & Scheduled Deep Scan (`POST /api/devices/:id/telemetry/deep-scan`, `GET /api/devices/:id/telemetry/extended`)**:
+    *   **Windows OS Product Key Escrow (`POST /api/devices/:id/reveal-os-key`)**: Captures `SoftwareLicensingService.OA3xOriginalProductKey` (with `DigitalProductId` fallback), stores encrypted in AES-256-GCM Vault, and masks in **Device Detail** behind Step-Up MFA-gated audited reveal.
+    *   **Real NVMe / SATA SMART Disk Health**: Polls `Get-StorageReliabilityCounter` / WMI on Windows and `smartctl --json` / `nvme` on Linux/macOS to surface wear %, temperature, bad sectors, and disk failure triggers.
+    *   **Pending Reboot Detection**: Inspects `PendingFileRenameOperations`, CBS `RebootPending`, Windows Update `RebootRequired`, and `/var/run/reboot-required` (feeding into Dynamic Reboot Snooze Banners).
+    *   **Defender + 3rd-Party AV/EDR**: Full Windows Defender (`Get-MpComputerStatus`/`Get-MpPreference`, scans, signature updates, tamper/real-time status via `POST /api/devices/:id/defender/apply`) plus `ROOT\SecurityCenter2` & Linux/macOS EDR detection.
 
 ---
 
-## 3. Software Inventory, Package Catalog & CVE Remediation
+## 2. Cross-OS Software Inventory, 1-Click Silent Uninstall & Automated Patching
 
-*   **NVD CVE Correlation (`GET /api/devices/:id/software`)**: Maps discovered software against vulnerability metadata with CVSS severity badges and one-click upgrades (`POST /api/devices/:id/software/:softId/upgrade`).
-*   **Software Package Catalog**: Deploy **Winget**, **Chocolatey**, **Apt**, **DNF**, **Pacman**, **Homebrew**, or uploaded **MSI / DEB / EXE** installers under `data/packages/` across tenants and Smart Groups.
+*   **Full Package Manager Coverage**: Captures Windows `Uninstall` registry (`UninstallString` & `QuietUninstallString`), Linux **`apt`**, **`dnf`/`yum`**, **`pacman`**, **`snap`**, and **`flatpak`**, and macOS `softwareupdate`, `/Applications`, `pkgutil`, and `brew`.
+*   **1-Click Silent Uninstall (`POST /api/devices/:id/software/:softId/uninstall`)**: Uninstalls Windows MSI/EXE packages silently or executes `apt`/`dnf`/`pacman`/`snap`/`flatpak` removal directly from **Device Detail** with live output and inventory refresh.
+*   **OS & OEM Drivers + Automated 3rd-Party Patching (`POST /api/patches/third-party-auto`)**: Classifies OS & OEM updates (`Monitor`, `Approve`, `Install`, `Delay`, `Schedule`), correlates NVD CVEs, integrates Dell DCU / Lenovo / HP CLI tools, enforces KB Blacklist & App Blacklist rules, and manages rollbacks.
 
 ---
 
-## 4. OEM Catalogs & Tray Reboot Governance
+## 3. Modular Lightweight Shadow IT Discovery (`shadow_it` Module — OFF by Default)
 
-*   **OEM Driver & BIOS Alignment**: Integrates with **Dell Command | Update (DCU)**, **Lenovo Commercial Vantage**, and **HP Image Assistant (HPIA)**.
-*   **Tray Snooze & Forced Countdown HUD**: Enforces each endpoint's effective `max_snooze_hours` and `final_countdown_sec` natively inside both **Windows (`vitrine-tray.exe`)** and **Linux (`vitrine-tray.py` GTK3 reboot prompt)** while automatically falling back silently on headless Linux servers.
+*   **Unauthorized Remote Tools & Portable Executables (`GET /api/shadow-it`, `POST /api/shadow-it/scan`)**:
+    *   Lightweight periodic scan of user-writable paths (`AppData`, `Downloads`, `Desktop`, `/tmp`, `~/.local/bin`) and running processes for portable executables and rogue remote-access tools (`AnyDesk`, `TeamViewer`, `RustDesk`, `ScreenConnect`, `LogMeIn`, `ngrok`, etc.).
+    *   Supports MSP allowlists (`PUT /api/shadow-it/:id/status`), automated alerts, and one-click remediation (`POST /api/shadow-it/:id/remediate`).

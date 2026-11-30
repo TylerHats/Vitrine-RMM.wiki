@@ -1,28 +1,36 @@
-# Network Appliances, Discovery, Topology & Hypervisors (`v2.8.0`)
+# Network Discovery, Per-Site Relays, Redfish OOB & Virtualization (`v3.0.0`)
 
-Vitrine RMM leverages online managed endpoints as subnet probes to monitor agentless network gear over SNMPv2c/v3, ICMP, and vendor-native APIs alongside hypervisor cluster orchestration.
-
----
-
-## 1. Agent-Relayed SNMP, ICMP & Specialty Appliance Adapters
-
-*   **Appliance Inventory (`GET` & `POST /api/discovery/appliances`)**: Monitors agentless infrastructure across client sites via designated same-company online probes:
-    *   **Firewalls / Gateways** (FortiGate, SonicWall, Meraki, UniFi / EdgeOS): Tracks WAN link status, IPSec/WireGuard VPN tunnels, session counts, and throughput.
-    *   **Managed Switches & Access Points** (Cisco Catalyst, UniFi, Aruba): Tracks link state, PoE watt draw, VLAN trunks, STP root, and connected SSIDs.
-    *   **UPS & Smart PDUs** (APC Smart-UPS, Eaton): Tracks battery charge %, runtime remaining, load %, and input/output voltage.
-    *   **NAS / Storage & BMC / Printers** (Synology DSM, TrueNAS, iDRAC/iLO/Redfish, HP LaserJet): Tracks RAID pool/SMART health, toner %, page counts, and thermal sensors.
-*   **On-Demand Poll (`POST /api/discovery/appliances/:id/poll`)**: Dispatches an immediate SNMPv3 + ICMP / vendor-native poll via the local site agent probe.
+Vitrine RMM (`v3.0.0`) organizes infrastructure monitoring under modular capabilities (`network_topology` and `virtualization`, both enabled by default, plus opt-in `intel_amt`) powered by dedicated **Per-Site Primary & Fallback Relay Agents**.
 
 ---
 
-## 2. Layer-2 Switch Port Mapping & Subnet Sweeps
+## 1. Per-Client & Per-Site Primary / Fallback Relay Agents (`relays/index.ts`)
 
-*   **LLDP/CDP Topology (`GET /api/discovery/topology`)**: Visualizes switch uplink/downlink neighbors, VLAN IDs, port speeds, and endpoint MAC correlations.
-*   **Subnet Sweep (`POST /api/discovery/scan`)**: Runs ARP and ICMP discovery across client site CIDRs to uncover rogue or unmanaged IP devices.
+*   **Dedicated Relay Assignment (`PUT /api/relays/tenant/:tenantId`, `PUT /api/relays/site/:siteId`)**:
+    *   Assign a **Primary Relay** and **Fallback Relay** endpoint per Client Tenant or Site (Site overrides Client).
+    *   LAN-scoped operations (subnet discovery, SNMP walks, Redfish OOB inspection/power, and local hypervisor polling) route natively over `/ws/agent` WSS through the Primary Relay and fail over automatically to the Fallback Relay if offline.
+    *   Dispatches deduplicated Primary-Relay-Offline alerts, emails, and PSA tickets when configured, and enforces the **`409` Offboarding Protection Guard** so active relays cannot be accidentally offboarded or deleted without reassignment.
 
 ---
 
-## 3. Agentless Hypervisor & VM Management
+## 2. Relay-Routed SNMP Layer-2 Topology & DMTF Redfish OOB (`network_topology` Module)
 
-*   **Hypervisor Clusters (`GET` & `POST /api/virtualization/hosts`)**: Monitor **Proxmox VE**, **VMware ESXi / vSphere**, and **Microsoft Hyper-V** hosts, cluster memory/CPU headroom, and guest inventories.
-*   **Guest VM Lifecycle (`POST /api/virtualization/hosts/:hostId/vms/:vmid/action`)**: Start, stop, reboot, or snapshot VMs directly from **Hypervisors & VMs** with SSRF-protected outbound calls.
+*   **Automated SNMPv2c/v3 L2 Topology (`POST /api/discovery/lldp-walk`, `GET /api/discovery/links`)**:
+    *   Executes `IF-MIB`, `BRIDGE-MIB`/`Q-BRIDGE-MIB`, and `LLDP-MIB`/`CDP` walks via the site Relay Agent, automatically mapping managed switch ports, VLANs, link speeds, uplinks, and CRC/error counters to Vitrine endpoints by MAC address.
+*   **DMTF Redfish Out-of-Band (`POST /api/network-appliances/:id/redfish/inspect`, `.../redfish/action`)**:
+    *   Routes Redfish REST calls through the site Relay Agent to monitor LAN-only **Dell iDRAC**, **HPE iLO**, and **Supermicro BMCs** — pulling thermal sensors, fan RPMs, PSU/RAID health, firmware, service tags, and System Event Logs, plus Step-Up MFA-gated OOB power actions (`On`, `GracefulShutdown`, `ForceOff`, `ForceRestart`, `PowerCycle`, `BootBIOS`/`PXE`).
+*   **Vendor-Native Appliances**: Native polling for Ubiquiti UniFi OS, FortiOS, Synology DSM, APC Smart-UPS NMC3, VoIP PBXs, Printers/MFPs, and WAN TLS certificate expirations.
+
+---
+
+## 3. Complete Virtualization Monitoring (`virtualization` Module)
+
+*   **Zero-Placeholder Hypervisor Orchestration (`GET`/`POST`/`PUT /api/virtualization/hosts`)**:
+    *   Monitor **Proxmox VE**, **VMware vSphere / ESXi**, and **Microsoft Hyper-V** hosts either directly from the server or via a **Per-Site Relay Agent**, tracking cluster CPU/RAM pools, guest VM states, and aged/orphaned snapshots, and dispatching live VM `start`, `stop`, `reboot`, and `snapshot` actions.
+
+---
+
+## 4. Opt-In Native Intel vPro / AMT Out-of-Band Engine (`intel_amt` Module — OFF by Default)
+
+*   **Strict Provisioning Guard**: Enabling the `intel_amt` module is blocked until explicit MPS FQDN/port, TLS certificate (`POST /api/amt/generate-cert`), and randomized per-device MEBx password vault policy (`POST /api/devices/:id/amt/provision-mebx`) are configured.
+*   **MS2-Free CIRA / WS-MAN / KVM Engine (`backend/src/services/amt/`)**: Runs a native TLS Intel APF/CIRA MPS listener (default port `4433`), executes WS-MAN Digest auth hardware/power/audit queries, and bridges AMT RFB (`16994`) / SOL sessions into Vitrine's native viewer and terminal.

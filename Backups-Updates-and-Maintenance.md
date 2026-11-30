@@ -1,29 +1,31 @@
-# Encrypted Backups, Maintenance Windows & System Updates (`v2.8.0`)
+# Encrypted Backups, Endpoint Restic Backups, Maintenance & Updates (`v3.0.0`)
 
-Vitrine RMM includes native encrypted control-plane snapshots, Step-Up MFA recovery key escrow, S3 offsite replication, quiet maintenance scheduling, and Docker/systemd upgrade automation.
+Vitrine RMM includes AES-256-GCM control-plane snapshots, **modular Endpoint Restic Backups** (`backups` module), Step-Up MFA recovery key escrow, S3 offsite replication, quiet maintenance scheduling, and Docker/systemd upgrade automation.
 
 ---
 
-## 1. AES-256-GCM Encrypted System Backups (`VRMMENC1`)
+## 1. AES-256-GCM Encrypted Control-Plane Backups (`VRMMENC1`)
 
 *   **Atomic Full-State Snapshots (`GET` / `POST /api/backups`, `GET /api/backups/:id/download`)**:
     *   Uses SQLite hot online backup (`VACUUM INTO` / WAL checkpoint) bundled cleanly with custom white-label logos (`branding/`) and vault key material into encrypted **`.vrmm-backup.gz`** (`VRMMENC1` header) archives under `data/backups/`.
 *   **Step-Up MFA Recovery Key Escrow (`POST /api/backups/recovery-key`, `POST /api/backups/acknowledge-key`)**:
-    *   Super Admins can reveal or download an offline backup encryption recovery key after passing **RFC 6238 Step-Up MFA**. Restoring onto a fresh host (`POST /api/backups/upload`, `POST /api/backups/:id/restore`) validates the recovery key and automatically reloads the vault master key (`reloadVaultMasterKey()`) live without breaking existing encrypted LAPS/BitLocker rows.
+    *   Super Admins can reveal or download an offline backup encryption recovery key after passing **RFC 6238 Step-Up MFA**. Restoring onto a fresh host (`POST /api/backups/upload`, `POST /api/backups/:id/restore`) validates the recovery key and automatically reloads the vault master key (`reloadVaultMasterKey()`) live without breaking encrypted secrets.
 *   **Offsite S3 SigV4 Sync (`POST /api/backups/sync-offsite`, `GET /api/backups/offsite`, `POST /api/backups/offsite/pull`)**:
     *   Pushes encrypted `.vrmm-backup.gz` archives to AWS S3, Backblaze B2, Cloudflare R2, MinIO, or Wasabi using native AWS Signature Version 4.
 
 ---
 
-## 2. Maintenance Windows (`GET` / `POST` / `PUT` / `DELETE /api/maintenance-windows`)
+## 2. Modular Endpoint Backup & Recovery (`backups` Module — OFF by Default)
 
-*   **Suppress Alert Storms During Planned Work**: Schedule recurring or one-time maintenance windows per Client Tenant, Site, Device Role, or individual endpoint to pause non-critical watchdog triggers and coordinate reboot approvals cleanly.
+*   **Storage Targets (`GET`/`POST`/`DELETE /api/backup-storage-targets`)**: Configure **Local/Mounted Host Path**, **Shared Network Drive (SMB/CIFS/NFS)** (credentials encrypted in AES-256-GCM Vault), or **S3 / B2 / Restic REST** targets.
+*   **Automated Restic Setup, Snapshots & Restore**:
+    *   `POST /api/devices/:id/backup/restic-run`: Automatically detects/silently installs `restic` on Windows/Linux/macOS endpoints, initializes an encrypted repository against the selected storage target, and runs an incremental snapshot.
+    *   `GET /api/devices/:id/backup/snapshots` & `POST /api/devices/:id/backup/restore`: Browse encrypted snapshots and restore specific files or folders back to endpoints cleanly.
 
 ---
 
-## 3. Docker & Bare-Metal System Updates (`v2.8.0`)
+## 3. Maintenance Windows & System Updates (`v3.0.0`)
 
-*   **Update Detection (`GET /api/updater/status`, `POST /api/updater/channel`, `POST /api/updater/notify`)**: Checks GitHub Releases (`VITRINE_GITHUB_REPO`) against the running instance version (`v2.8.0`, SQLite Schema `v19`).
-*   **Bare-Metal Self-Update (`POST /api/updater/execute`)**: Under native Linux `systemd` installs (when `VITRINE_DOCKER` is `false` and `VITRINE_DISABLE_GIT_SELF_PULL` is not `true`), creates an automatic pre-upgrade backup, fetches the target release commit, builds `frontend/` & `backend/` (including native 6-section Windows UCRT PE templates and Linux `x86_64`/`arm64` C++17 POSIX agents), and restarts `vitrine-rmm.service` with automatic rollback on failure.
-*   **Immutable Container Upgrades (`VITRINE_DOCKER=true`)**: Surfaces exact pull/recreate commands (`docker compose pull && docker compose up -d`) while preserving `/app/data` and `/app/branding` volumes cleanly.
-
+*   **Maintenance Windows (`GET`/`POST`/`PUT`/`DELETE /api/maintenance-windows`)**: Suppress alert storms per Client, Site, Role, or Device during planned maintenance.
+*   **Update Detection & Bare-Metal/Docker Upgrades (`GET /api/updater/status`)**: Checks GitHub Releases (`VITRINE_GITHUB_REPO`) against `v3.0.0` (Schema `v19`). Bare-metal `systemd` installs support pre-upgrade backup + Git fetch + rebuild (`frontend`, `backend`, Windows UCRT PEs, Linux POSIX agents) + auto-rollback, while `VITRINE_DOCKER=true` surfaces exact `docker compose pull && docker compose up -d` commands.
+*   **Auto Agent Re-Sign & OTA Self-Update (`GET /api/agent/ota-manifest`, `POST /api/devices/:id/ota-update`)**: Automatically re-signs Windows PE templates on version updates when enabled and pushes atomic OTA updates (`SHA-256` + `WinVerifyTrust` verified) to connected endpoints over WSS.

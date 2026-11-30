@@ -1,6 +1,6 @@
-# Hierarchical Policy Inheritance Engine (`v2.8.0`)
+# Hierarchical Policy Engine, Visual Tray & Dynamic Banners (`v3.0.0`)
 
-Vitrine RMM features a 4-tier cascading policy engine (plus a dedicated QuickSupport On-Demand profile) designed to balance MSP-wide standards with granular client, branch, and server role overrides.
+Vitrine RMM features a 4-tier cascading policy engine (plus a dedicated QuickSupport On-Demand profile) designed to balance MSP-wide standards with granular client, branch, and server role overrides. Note: In **v3.0.0**, active MDM profile management was removed while preserving passive read-only OS MDM enrollment inventory (`mdm_enrolled`, `mdm_provider`).
 
 <p align="center">
   <img src="images/policies-icon-cropper.png" alt="Interactive Square EXE and Tray Icon Cropper Modal" width="82%" />
@@ -23,34 +23,35 @@ Vitrine RMM features a 4-tier cascading policy engine (plus a dedicated QuickSup
 [Tier 4: Device Role (Domain Controller, Server, POS, Workstation)]
 
 [Dedicated Tier: QuickSupport On-Demand Profile]
-  └─ Governs /remote branding, square EXE/tray icon, and session consent defaults
+  └─ Governs /remote branding, square EXE/tray icon, elevation & session consent defaults
 ```
 
-### Managing Tier Policies, Tray Theme Overrides & Custom Icons
-Administrators can create Client, Site, or Role tier policies (`POST /api/policies`), edit rules (`PUT /api/policies/:id`), remove overrides (`DELETE /api/policies/:id`), set **`tray_theme`** (`auto` to follow each endpoint's System Light/Dark preference, or explicit `light`/`dark` override across both Windows and Linux), and open the interactive **`IconCropModal`** (`Crop & Upload Icon`) to frame PNG, JPEG, WebP, or ICO uploads cleanly into square multi-DPI Windows executable icons and PNG/ICO system tray icons (`16px / 32px / 48px / 64px`) inherited down the hierarchy.
-
-Vitrine also performs **cross-platform Device Role auto-detection** (SMBIOS chassis types, hypervisor CPUID/DMI product strings, battery/AC presence, and Windows Server OS roles across **Workstation**, **Laptop**, **Server**, **Virtual Machine**, and **Linux Server / Workstation**) while letting technicians **manually lock** an endpoint's role in **Device Detail** so subsequent telemetry check-ins never overwrite an explicit classification.
+### Visual Tray Menu Editor, Theme Tracking & Square Icon Cropper
+*   **Interactive Visual Tray Preview (`PoliciesView`)**: Configure `tray_brand_name`, `tray_theme` (`auto` OS tracking, `light`, or `dark`), accent color, custom menu item labels/order/actions, and preview the live tray popup side-by-side in Light and Dark themes before syncing to Windows (`vitrine-tray.exe`), Linux GTK3 tray, and macOS `VitrineHelper`.
+*   **Square Icon Cropper (`IconCropModal`)**: Upload and crop PNG, JPEG, WebP, or ICO branding cleanly into multi-DPI Windows executable icons (`16px / 32px / 48px / 64px`) and Linux/macOS tray icons.
+*   **Cross-Platform Device Role Lock**: Auto-detects chassis, DMI, battery, and server roles while letting technicians manually lock an endpoint's role in **Device Detail**.
 
 ---
 
-## 2. Governed Policy Attributes
+## 2. Dynamic Notice & Reboot Snooze Banner Designer
+
+*   **Visual Banner & Reboot Prompt Editor (`PoliciesView` & `POST /api/devices/:id/send-notice`)**:
+    *   Design custom glassmorphic desktop banners with live preview, scope targeting (**Global / Client / Site / Role / Device**), custom header labels, accent colors, `Open URL`, `Acknowledge`, and `Dismiss` buttons.
+    *   **Reboot Banner Mode**: Adds `Reboot Now`, configurable **Snooze interval dropdown** (`15m`, `30m`, `60m`, `120m`, `240m`), max cumulative snooze cap, live countdown timer, and optional force-reboot expiry.
+    *   **Cross-OS Native Delivery & Telemetry (`POST /api/agent/banner-ack`, `GET /api/devices/:id/banner-acks`)**: Delivered live over WSS `/ws/agent` (with HTTP check-in fallback) and rendered natively via Win32 custom-painted dialogs (`vitrine-tray.exe` with `banner-ack-outbox.json` handoff), Linux desktop notification/dialog helpers, and macOS `VitrineHelper` `NSWindow` — recording `acknowledge`, `dismiss`, `snooze`, `open_url`, and `reboot_now` events back to Vitrine.
+
+---
+
+## 3. Governed Policy Attributes, Event IDs & PSA Auto-Close
 
 | Attribute | Description | Default Global | Role Example (Server) |
 | :--- | :--- | :--- | :--- |
 | **Telemetry Interval** | Frequency of CPU, RAM, and disk reporting | `30s` | `10s` (High frequency) |
-| **Require Remote Consent** | End-user approval prompt prior to screen share | `Yes (True)` | `No (False)` (Unattended) |
-| **Max Tray Snooze Hours** | Maximum cumulative hours a user can snooze a patch reboot | `8 Hours` | `24 Hours` |
-| **Forced Reboot HUD Timer** | Transparent countdown HUD timer after snooze expires | `300s (5m)` | `Disabled` |
-| **Automated LAPS Rotation** | Rotation cadence, password length/mode, SID `-500` disablement | `30d / Random` | `14d / High Entropy` |
-| **Step-Up MFA for Secrets** | Require RFC 6238 TOTP code before revealing LAPS/BitLocker | `Enabled` | `Enabled` |
-| **Hardware &amp; Network Drift** | Track SMBIOS/PCI changes and rogue subnet transitions | `Enabled` | `Enabled` |
-| **Self-Healing Flap Limit** | Max remediation runs per hour before tripping circuit breaker | `3 runs/hr` | `1 run/hr` |
-| **Branding &amp; Icon Override** | Custom PNG/ICO embedded into generated `.exe`s, native Linux `.deb`/`.rpm` + GTK3 confirm dialogs, `vitrine-tray.exe` &amp; Linux tray | Inherit Parent | Client / Role / QuickSupport |
-| **Tray Theme Mode (`tray_theme`)** | `auto` (follow OS Light/Dark preference) or explicit `light` / `dark` override across Windows &amp; Linux | `auto` | `dark` (or `light`) |
+| **Remote Consent & Lock Check** | Require user consent; auto-detect lock/login screens (`#9`) and timeout action | `Yes (True)` | `No (False)` (Unattended) |
+| **Max Tray Snooze & Countdown** | Max cumulative reboot snooze hours and forced countdown HUD timer | `8h / 300s` | `24h / Disabled` |
+| **Automated LAPS Rotation** | Rotation cadence, password length/mode, custom local admin username | `30d / Random` | `14d / High Entropy` |
+| **Step-Up MFA for Secrets** | Require RFC 6238 TOTP before revealing LAPS/OS Keys/BitLocker | `Enabled` | `Enabled` |
+| **Event ID & Custom Field Alerts** | Trigger alerts on Windows Event Logs (`Log`, `EventID`, `Source`, `Level`) or custom field thresholds | Inherit | Security / Disk Event IDs |
+| **Direct SMTP & PSA Auto-Close** | High-priority direct email recipients + automatic PSA ticket resolve/close on recovery | Inherit | On-Call Direct Alert + Auto-Close |
 
----
-
-## 3. Condition Alert Matrix & Effective Policy Inspector
-
-*   **Policy Condition Alerts & ITFlow / PSA Ticket Notes (`v2.8.0`)**: Define per-tier threshold rules (sustained CPU, memory, disk usage, offline grace, pending reboot age) dispatched cleanly to Slack, Microsoft Teams, Discord, PagerDuty, webhooks, or SMTP — plus automated PSA/ITFlow ticket creation with configurable recurring **ITFlow Update Notes** (`Add PSA Update Notes` + `Note: Internal` / `Note: Public`) suppressed cleanly during maintenance windows.
-*   **Live Effective Policy Inspector (`GET /api/policies/effective/:deviceId`)**: Selecting any device in **Policies** displays the **Active Inheritance Chain** and final resolved settings applied to that endpoint.
+*   **Live Effective Policy Inspector (`GET /api/policies/effective/:deviceId`)**: Inspect the resolved inheritance chain for any endpoint directly inside **Policies**.

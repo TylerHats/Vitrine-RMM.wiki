@@ -1,6 +1,6 @@
-# Installation & Setup Guide (`v2.8.0`)
+# Installation & Setup Guide (`v3.0.0`)
 
-This guide covers deploying **Vitrine RMM v2.8.0** cleanly on bare-metal Debian/Ubuntu (`systemd`) or via multi-architecture Docker Compose (`linux/amd64` & `linux/arm64`).
+This guide covers deploying **Vitrine RMM v3.0.0** cleanly on bare-metal Debian/Ubuntu (`systemd`) or via multi-architecture Docker Compose (`linux/amd64` & `linux/arm64`) — with **zero MeshCentral dependency**.
 
 ---
 
@@ -9,15 +9,17 @@ This guide covers deploying **Vitrine RMM v2.8.0** cleanly on bare-metal Debian/
 ### Hardware & Toolchain Prerequisites
 *   **CPU**: 2 Cores minimum (4 Cores recommended for fleets > 500 endpoints).
 *   **RAM**: 2 GB minimum (4 GB+ recommended; 4 GB swap/RAM recommended when compiling native Windows PE & Linux POSIX C++17 templates from source).
-*   **Disk**: 20 GB free storage (NVMe SSD recommended for SQLite WAL & telemetry caching).
-*   **Runtime & Native Agent Build Toolchains** (bare-metal only — pre-baked in Docker images):
-    *   **Node.js 20+** and `npm`
+*   **Disk**: 20 GB free storage (NVMe SSD recommended for SQLite WAL, WebM recordings, and telemetry caching).
+*   **Runtime & Media Tools**:
+    *   **Node.js 20+** (Node 22 recommended) and `npm`
+    *   **`ffmpeg`** and **`openssl`** (pre-installed inside Docker images) for automatic server-side VP8 `.webm` session recording and TLS certificate generation (Intel AMT CIRA / proxy tests).
+*   **Native Agent Build Toolchains** (bare-metal only — pre-baked in Docker images):
     *   **`clang`**, **`lld`**, and **`mingw-w64`** (`g++-mingw-w64-x86-64`, `binutils-mingw-w64-x86-64`) to compile all 5 native 64-bit UCRT Windows PE templates in `backend/windows-agent/build.sh`.
     *   **`g++`** plus cross-compiler **`g++-aarch64-linux-gnu`** (on `x86_64`) or **`g++-x86-64-linux-gnu`** (on `arm64`) to compile desktop & headless C++17 Linux native binaries (`vitrine-agent-linux-{x86_64,arm64}` and `-headless-*`) in `backend/posix-agent/build.sh`.
-    *   *(Optional macOS Universal builds)*: macOS binaries require Apple's proprietary `MacOSX.sdk` and therefore cannot bundle SDK headers inside public Linux Docker images. Build natively on a macOS runner/CI workflow (`backend/posix-agent/build.sh`), or supply `osxcross` (`oa64-clang++`/`o64-clang++` + `lipo`) or drop a prebuilt binary at `backend/posix-agent/prebuilt/vitrine-agent-macos-universal`.
+    *   **macOS Universal Builds**: `.github/workflows/macos-agent.yml` compiles universal (`arm64` + `x86_64`) `vitrine-agent-macos-universal` and Swift `VitrineHelper` on `macos-latest` and publishes `vitrine-macos-universal.tar.gz` to GitHub Releases. Vitrine fetches/caches this archive into `data/macos-cache/` and builds tenant-branded `.pkg` installers natively on Linux with zero Xcode dependency.
 *   **Network Ports**:
-    *   `8080/tcp` — Vitrine RMM Web UI & REST/WebSocket control plane (place behind Nginx, Caddy, Traefik, or Cloudflare Tunnel with TLS termination).
-    *   `443/tcp` (or `4430/tcp`) — MeshCentral 2 agent tunnel and WebRTC/relay traffic.
+    *   `8080/tcp` — Vitrine RMM Web UI, REST API, `/ws/agent`, `/ws/media/:sessionId`, and `/ws/terminal` (place behind Nginx, Caddy, Traefik, or Cloudflare Tunnel with TLS termination).
+    *   `4433/tcp` — *(Optional)* Native Intel vPro / AMT CIRA MPS TLS listener (started **only** when the opt-in `intel_amt` Feature Module is enabled and configured).
 
 ---
 
@@ -34,8 +36,8 @@ chmod +x install.sh
 1. Verifies **Node.js 20+** & `npm` and checks/installs `clang`, `lld`, `mingw-w64`, and the POSIX cross-compiler (`g++-aarch64-linux-gnu` / `g++-x86-64-linux-gnu`).
 2. Installs dependencies cleanly across root, `frontend/`, and `backend/` (`npm ci`).
 3. Builds the React 18 frontend (`frontend/dist`) and TypeScript backend + 5 native Windows UCRT PE templates (`backend/dist/windows-agents/*.exe`) + 4 Linux x86_64/ARM64 C++17 native agents (`backend/dist/posix-agents/`).
-4. Locks `./data`, `./data/signed-agents`, and `./data/signing-staging` down with `chmod 700` while preserving existing `.env` secrets across upgrades.
-5. Safely installs and starts `/etc/systemd/system/vitrine-rmm.service` without interfering with any existing MeshCentral 2 installation on the same host.
+4. Locks `./data` subdirectories (`backups/`, `recordings/`, `packages/`, `signed-agents/`, `signing-staging/`, `macos-cache/`) down with `chmod 700` while preserving existing `.env` secrets across upgrades.
+5. Safely installs and starts `/etc/systemd/system/vitrine-rmm.service` without interfering with any neighboring MeshCentral 2 installation.
 
 ### Managing `vitrine-rmm.service`
 ```bash
@@ -57,6 +59,8 @@ services:
     container_name: vitrine-rmm
     ports:
       - "8080:8080"
+      # Optional: expose 4433 ONLY if enabling opt-in Intel AMT CIRA MPS
+      # - "4433:4433"
     volumes:
       - vitrine_data:/app/data
       - vitrine_branding:/app/branding
@@ -76,7 +80,7 @@ volumes:
   vitrine_branding:
 ```
 
-To also launch an isolated co-packaged MeshCentral 2 container:
+To also launch an optional legacy MeshCentral 2 container alongside Vitrine for migrations (`Agent Migration Hub`):
 ```bash
 docker compose --profile full-stack up -d
 ```
@@ -85,19 +89,26 @@ For full container environment variables, see [`DOCKER_README.md`](https://githu
 
 ---
 
-## 4. First-Run Super Admin Bootstrap & Setup Wizard
+## 4. First-Run Super Admin Bootstrap, MeshCentral-Free OOBE & Feature Modules
 
-1. **Create Initial MSP Super Admin & Verify TOTP**: Fresh databases contain zero default/demo credentials. You must enroll an RFC 6238 authenticator app, record your **8 single-use emergency recovery codes**, and verify a live 6-digit code before unlocking the control plane.
-2. **Guided Setup Wizard**:
-   *   **Branding & QuickSupport Portal**: Configure your brand name, crop a custom logo/icon with `IconCropModal`, and customize the `/remote` QuickSupport portal route and domain.
-   *   **3-Option MeshCentral 2 Integration**: Connect via (A) MeshCentral Web UI Login Key, (B) in-app WebSocket Login Token auto-generator (supports 2FA without storing passwords), or (C) `meshctrl.js` CLI.
-   *   **Reverse Proxy, EV Signing, OIDC & Key Escrow**: Validate proxy forwarding & TLS, point to an optional Authenticode signing microservice (`POST /sign`), configure OIDC (`S256 PKCE`) SSO, and export your `.vrmm-backup.gz` recovery passphrase.
+1. **Create Initial MSP Super Admin & Verify TOTP**: Fresh databases contain zero default/demo credentials. Enroll an RFC 6238 authenticator app, record your **8 single-use emergency recovery codes**, and verify a live 6-digit code before entering the Setup Wizard.
+2. **MeshCentral-Free Setup Wizard (`OnboardingWizardModal`)**:
+   *   **Branding & QuickSupport Portal**: Configure your brand name, crop a square logo/icon with `IconCropModal`, and customize `/remote` QuickSupport portal branding.
+   *   **Live Reverse Proxy Self-Test Suite**: Run automated browser-driven tests directly from OOBE or Settings:
+       *   `POST /api/proxy-tls/test` (forwarded headers, `VITRINE_TRUST_PROXY`, TLS certificate check)
+       *   `GET /ws/proxy-selftest` (real WSS upgrade, ping/pong latency & binary frame echo)
+       *   `POST /api/proxy-tls/upload-probe` (5 MB + optional 25 MB upload detecting HTTP `413` / body-size caps)
+       *   `GET /api/proxy-tls/download-probe` (5 MB unbuffered stream with `X-Accel-Buffering: no`)
+       *   `GET /api/proxy-tls/timeout-probe?seconds=10` (plus optional `65s` deep probe detecting 60s `proxy_read_timeout`)
+       *   Displays Pass/Warn/Fail cards with copyable remediation configs for **Nginx**, **Nginx Proxy Manager**, **Caddy**, **Traefik**, **Apache**, and **Cloudflare Tunnel**.
+   *   **Code Signing API & Setup Guide**: Point to an Authenticode signing service (`POST /sign` with `None`, `Bearer`, `X-API-Key`, or custom header, `30000ms` default timeout, optional self-signed TLS, `auto_resign_on_update`), run **Live Test Sign** (`POST /api/signing/test-sign`), and expand the inline Signing API Setup Guide for `osslsigncode`/`signtool` HTTP server snippets.
+   *   **Global Admin Feature Modules (`Settings -> Feature Modules`)**: Enable/disable optional platform modules dynamically across the navigation, Device Detail tabs, Policies, Search, and backend APIs (disabled modules return `403` for non-admins):
+       *   **Enabled by Default**: `virtualization` (`Hypervisors & Virtualization`), `network_topology` (`Network, L2 Topology & Out-of-Band Redfish`).
+       *   **Disabled by Default (Opt-In)**: `backups` (`Endpoint Backup & Recovery`), `documentation` (`Runbooks & Knowledge Base`), `psa_ticketing` (`Built-In PSA Tickets & Time Tracking`), `guest_access` (`Guest & Vendor Access Portal`), `shadow_it` (`Shadow IT & Rogue Tool Detection`), `intel_amt` (`Intel vPro / AMT Out-of-Band Engine`).
 
 <p align="center">
-  <img src="images/settings-overview.png" alt="Vitrine RMM Focused Settings & Branding" width="90%" />
+  <img src="images/settings-overview.png" alt="Vitrine RMM Focused Settings & Feature Modules" width="90%" />
 </p>
-
-> **Focused Settings, Dedicated Devices Inventory & Linux Onboarding (`v2.8.0`)**: **Fleet Dashboard** now focuses exclusively on fleet health cards/metrics while mass endpoint management lives on the dedicated **Devices** page (`DevicesView` with clickable column sorting and searchable `+ More Filters`). When onboarding **Linux** endpoints, Vitrine serves native click-to-run **`.deb` / `.rpm`** GUI installers with GTK3 confirmation dialogs alongside **Headless Linux Server** agents (`.sh` or packages) and OS-auto-detecting **`/remote` QuickSupport** downloads with `curl`/`wget` fallback one-liners.
 
 ---
 
@@ -106,4 +117,4 @@ For full container environment variables, see [`DOCKER_README.md`](https://githu
 ```bash
 ./uninstall.sh
 ```
-Optionally cleans only Vitrine companion agents across managed endpoints (leaving MeshAgent intact), exports a final backup, removes `vitrine-rmm.service`, and preserves any separate host MeshCentral installation.
+Optionally cleans Vitrine companion agents across managed endpoints, exports a final encrypted backup, removes `vitrine-rmm.service`, and preserves any separate legacy MeshCentral installation.

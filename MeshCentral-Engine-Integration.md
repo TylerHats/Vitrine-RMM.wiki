@@ -1,6 +1,6 @@
-# MeshCentral 2, Native Win32 PE & C++17 POSIX Agents, WSS Transport & QuickSupport (`v2.8.0`)
+# Native WSS Agents, Remote Control, Ghost Sessions & Migrations (`v3.0.0`)
 
-Vitrine RMM combines native **WSS (`/ws/agent`) + HTTP fallback** agents (specialized C++17 WinHTTP PEs on Windows; unified C++17 `x86_64`/`arm64` Desktop & Headless binaries on Linux/macOS), click-to-run **`.deb` / `.rpm` GUI installers**, **QuickSupport (`/remote`)** OS auto-detection, 3-stage Authenticode signing, and optional **MeshCentral 2** federation for WebRTC KVM & Intel AMT CIRA.
+Vitrine RMM **v3.0.0** operates **100% natively over persistent WebSockets (`/ws/agent` & `/ws/media/:sessionId`) with zero MeshCentral 2 dependency** across Windows, Linux, and macOS. MeshCentral 2 remains strictly optional for legacy migrations via the built-in **Agent Migration Hub**.
 
 <p align="center">
   <img src="images/windows-agent-live.png" alt="Native Signed Windows Agent Installer Running Live on Windows 11" width="75%" />
@@ -8,52 +8,56 @@ Vitrine RMM combines native **WSS (`/ws/agent`) + HTTP fallback** agents (specia
 
 ---
 
-## 1. Persistent WSS `/ws/agent` Control Plane & Automatic HTTP Fallback
+## 1. Native Interactive Remote Control, Ghost Sessions `#8` & Server-Side Recording `#28`
 
-*   **Bi-Directional Agent WebSockets (`socketHub.ts`)**: Both Windows (`vitrine-companion.exe` via dynamic `WinHttpWebSocket*`) and POSIX C++17 native agents (`vitrine-agent` via runtime `dlopen` OpenSSL TLS/WSS) maintain persistent authenticated `/ws/agent` connections (`ws_connected = 1`, `agent_transport = 'wss'`) for instant telemetry pushes, `rpc_exec` script execution, and tray notifications **even when MeshCentral is offline or absent**.
-*   **Automatic HTTP Check-In Fallback**: Whenever a proxy or firewall blocks WebSocket upgrades, agents fall back automatically to encrypted HTTP `POST /api/agent/checkin` + task polling (`agent_transport = 'http'`) and seamlessly resume WSS when available.
+*   **Shared Media Relay & `ffmpeg` VP8 Recorder (`/ws/media/:sessionId`, `mediaRelay.ts`)**:
+    *   Streams compressed JPEG video frames (`VMF1` framing) and mouse/keyboard/clipboard/control events directly between browser HTML5 `<canvas>` viewers (or standalone `/popout/remote/:deviceId` & `/popout/ghost/:deviceId` windows) and native endpoint agents over `/ws/agent`.
+    *   **Automatic Server-Side `.webm` Recording (`session_recordings`)**: Pipes relayed video frames directly into server-side `ffmpeg` to produce playable VP8 `.webm` files in `data/recordings/` with SHA-256 checksums (zero browser `getDisplayMedia` prompt).
+*   **Native Interactive Remote Control**:
+    *   **Windows (`win_media.hpp`)**: `vitrine-companion.exe` (`LocalSystem` Service in Session 0) spawns an interactive console helper (`--media-helper`) across dual unidirectional Named Pipes (`_up`/`_dn`) with DPI awareness and **`TokenUIAccess = 1`**, capturing `winsta0\default` and `winsta0\winlogon` (UAC & lock/login screens) and injecting `SendInput` mouse/keyboard/SAS (`Ctrl+Alt+Del`).
+    *   **Linux (`posix_media.hpp`)**: Runtime `dlopen` `libX11`/`libXtst` capture & scaled input on X11 sessions, plus fast Wayland detection reporting clear status (`unavailable` with instant fallback guidance to Ghost Session `#8` or PTY without blocking).
+    *   **macOS (`VitrineHelper.swift`)**: Native `ScreenCaptureKit` / `CGDisplayStream` capture + `CGEventPost` integration.
+*   **Native Ghost Sessions (`mode: 'ghost'`) — Zero Physical Screen Disturbance**:
+    *   **Windows**: Creates an isolated Win32 desktop (`CreateDesktopW`) inside the active session, launching `conhost.exe` (`cmd.exe` / `powershell.exe`) and GUI apps (`notepad.exe`, `taskmgr.exe`, `regedit.exe`, `control.exe`, `services.msc`) composited offscreen via `PrintWindow` while leaving the end-user's screen completely untouched.
+    *   **Linux**: Spawns an isolated `Xvfb` virtual display + Ghost app launcher captured via `libX11`/`libXtst` with process-group cleanup (`0` orphaned `Xvfb` processes on close).
+*   **Login-Screen Detection & Consent Timeout Fix (`#9`)**:
+    *   Windows (`WTSSessionInfoEx` + `OpenInputDesktop`), Linux (`loginctl` `LockedHint`/`greeter`), and macOS (`CGSessionCopyCurrentDictionary`) report real lock/login screen state so unattended/locked endpoints apply policy-approved auto-allow rules cleanly and normalize consent timeout actions (`allow` / `autoconnect`).
 
 ---
 
-## 2. Native 64-Bit UCRT Windows PE Agents & Clean 6-Section Pipeline
+## 2. Native 64-Bit UCRT Windows PE Agents & EV Code Signing Pipeline
 
-Rather than serving `.ps1` downloaders to end-users or technicians, Vitrine v2.8.0 compiles **5 clean standalone 64-bit Windows PE executables** using **Clang + LLD + MinGW-w64 UCRT** (`ucrtbase.dll`, **exact 6 PE sections** `[.text, .rdata, .data, .pdata, .rsrc, .reloc]`, zero `msvcrt.dll`, zero `VirtualProtect`/`VirtualQuery` imports, custom per-policy multi-DPI icon & `VERSIONINFO` resources injected by `windowsPeBuilder.ts`):
+Vitrine compiles **5 standalone 64-bit Windows PE executables** via **Clang + LLD + MinGW-w64 UCRT** (`ucrtbase.dll`, **6 PE sections** `[.text, .rdata, .data, .pdata, .rsrc, .reloc]`, zero `msvcrt.dll`, `LegalCopyright = "GNU GPL v3"`):
 
 | Native Executable Template | Purpose &amp; Execution Privilege |
 | :--- | :--- |
-| **`Install-VitrineAgent.exe`** (`vitrine-installer-template.exe`) | **Modern Fleet Agent Installer** (`requireAdministrator`) — Stops any prior service entry cleanly for zero-lock in-place upgrades, optionally installs MeshAgent (non-fatal if unavailable), deploys `vitrine-companion.exe` + `vitrine-tray.exe`, configures LAPS, enrolls hardware, and registers `VitrineAgent-Companion`. |
-| **`VitrineCompanionSetup.exe`** (`vitrine-companion-setup-template.exe`) | **Companion-Only Setup** (`requireAdministrator`) — Adds Vitrine telemetry, WSS transport, chat, reboot snooze, and self-healing companion components onto endpoints. |
-| **`VitrineQuickSupport.exe`** (`vitrine-quicksupport-template.exe`) | **On-Demand QuickSupport App** (`asInvoker`, no admin required) — Launches temporary support access from `/remote` using custom QuickSupport portal branding/icons and clean user-level tray/companion cleanup on exit. |
-| **`vitrine-companion.exe`** (`vitrine-companion-template.exe`) | **Background Windows Service** — Maintains persistent **WinHTTP WSS (`/ws/agent`)** + HTTP fallback, executes live `rpc_exec` PowerShell tasks, collects SMBIOS/DIMM/CPU/volume/NIC/BitLocker/`Uninstall` software (`300` entries), and bridges two-way `unreadChats` / `tray_notify` items atomically to the desktop tray. |
-| **`vitrine-tray.exe`** (`vitrine-tray-template.exe`) | **Desktop System Tray Helper** — Tracks Windows Light/Dark system theme automatically (or enforces policy `light`/`dark` override), renders a circular **Online / Connecting / Offline** status dot alongside custom client icons, and delivers live chat + reboot snooze HUDs. |
+| **`Install-VitrineAgent.exe`** | **Fleet Agent Installer** (`requireAdministrator`) — Safely stops/upgrades prior service entries, installs `vitrine-companion.exe` + `vitrine-tray.exe`, configures LAPS, and registers `VitrineAgent-Companion`. |
+| **`VitrineCompanionSetup.exe`** | **Companion-Only Setup** (`requireAdministrator`) — Adds Vitrine WSS telemetry, remote media, and tray components without touching legacy agents. |
+| **`VitrineQuickSupport.exe`** | **QuickSupport On-Demand App** (`asInvoker`) — Supports live **Ad-Hoc Elevation (`#10`)** over WSS via either **UAC Prompt (`ShellExecuteExW("runas")`)** or **Tech-Supplied Admin Credentials (`CreateProcessWithLogonW`)** with live privilege badges (`Standard User` vs `Elevated Admin`). |
+| **`vitrine-companion.exe`** | **Background Windows Service** — Persistent WinHTTP WSS (`/ws/agent`) + HTTP fallback, multi-tab ConPTY shells, `--media-helper` interactive/Ghost capture, Event Log alerts, native `cmd.exe` batch, OTA self-update, and tray outbox/inbox bridging. |
+| **`vitrine-tray.exe`** | **Desktop System Tray Helper** — Tracks Light/Dark theme, renders Visual Policy custom menu items, delivers chat & **Interactive Notice / Reboot Snooze Modals**, and queues `banner-ack-outbox.json` acknowledgements cleanly. |
 
-All executables embed per-client / per-site / per-role / QuickSupport branding config (`companion-config.json` and `PE RT_RCDATA`) and multi-resolution `.ico` resources cropped cleanly with `IconCropModal`.
+*   **Expanded Code Signing Pipeline (`signing/index.ts`)**: Supports `none`, `bearer`, `x_api_key`, and custom header auth modes, configurable timeout (`30000ms` default), self-signed TLS toggle, `POST /api/signing/test-sign` live test verification, and **Auto Re-Sign + OTA Self-Update** (`GET /api/agent/ota-manifest`, `GET /api/agent/ota-binary/:platform`, `POST /api/devices/:id/ota-update`) with SHA-256 & `WinVerifyTrust` verification.
 
 ---
 
-## 3. Unified C++17 POSIX Agents (`x86_64` / `arm64`) & Native `.deb` / `.rpm` GUI Packages (`v2.8.0`)
-
-Vitrine replaces script-only Linux agents with a unified **C++17 native POSIX agent** (`backend/posix-agent/`) alongside pure-Node `.deb` (`dpkg-deb`) and RPMv3/CPIO `.rpm` builders (`linuxPackageBuilder.ts`) and cross-distro tray/service templates:
+## 3. Unified C++17 POSIX Agents (`x86_64` / `arm64`), `.deb`/`.rpm` & macOS Universal CI + `.pkg`
 
 <p align="center">
   <img src="images/linux-agent-live.png" alt="Vitrine Linux Theme-Aware Tray and GTK3 Support Menu Running on Ubuntu Desktop" width="80%" />
 </p>
 
-*   **Desktop Workstation vs. Headless Linux Server Binaries**:
-    *   **Desktop Binaries (`vitrine-agent-linux-x86_64`, `vitrine-agent-linux-arm64`)**: Paired with click-to-run **`.deb` and `.rpm` GUI installers** containing AppStream `metainfo.xml`, `.desktop` launchers, brand icons, systemd unit, GTK3/SNI tray, and a post-install **GTK3 "Installation Complete" confirmation window** (`vitrine-install-confirm.py`) whose desktop session is resolved via `SUDO_USER`, `loginctl list-sessions`, and `/run/user/*/wayland-*` / `bus` sockets (supporting Wayland GUI package managers without `SUDO_USER`).
-    *   **Headless Server Binaries (`vitrine-agent-linux-headless-x86_64`, `vitrine-agent-linux-headless-arm64`)**: Compiled with `-DVITRINE_HEADLESS_ONLY` and zero desktop/GTK GUI footprint for server `.deb`, `.rpm`, and `.sh` installs.
-    *   **macOS Universal (`vitrine-agent-macos-universal`)**: Compiles natively on macOS (`-arch arm64 -arch x86_64`) or on Linux via optional `osxcross` (`oa64-clang++`/`o64-clang++` + `lipo`) or `backend/posix-agent/prebuilt/` CI artifact passthrough (since Apple's proprietary `MacOSX.sdk` cannot be redistributed in public Linux Docker images).
-*   **Cross-Distro Linux Inventory & Session Accuracy**: Resolves logged-in desktop usernames accurately via `loginctl list-sessions` / `id -nu` (avoiding raw UID strings like `"1000"` on Ubuntu 24+/26), collects SMBIOS DMI/chassis/VM metadata, `/proc/stat` CPU, RAM/disk/network rates, LUKS status, and OS packages (`dpkg-query` / `rpm` / `pacman`).
-*   **Theme-Aware GTK3 Tray (`vitrine-tray.py`)**: Uses `AyatanaAppIndicator3 -> AppIndicator3 -> Gio.DBus StatusNotifierItem -> Gtk.StatusIcon` with XDG Portal/GNOME/KDE Light/Dark theme tracking, circular status dot, Endpoint Status, Message IT Support, and Reboot Prompt dialogs.
+*   **Linux (`x86_64` & `arm64`, Desktop & Headless)**: Unified C++17 POSIX agent with runtime `dlopen` OpenSSL WSS, `forkpty` multi-tab terminals, X11/Xvfb Ghost media, `apt`/`dnf`/`pacman`/`snap`/`flatpak` inventory & 1-click uninstall, click-to-run **`.deb` / `.rpm` GUI packages** with GTK3 confirmation dialog, and headless `.sh` installers.
+*   **macOS Universal CI & Linux-Native `.pkg` Builder (`macosPackageBuilder.ts`)**:
+    *   GitHub Actions workflow (`.github/workflows/macos-agent.yml`) compiles universal (`arm64` + `x86_64`) C++ `vitrine-agent-macos-universal` + Swift `VitrineHelper` (`NSStatusBar` tray, `NSWindow` dynamic banners, `ScreenCaptureKit`, FileVault PRK escrow via `/api/agent/filevault-escrow`) on `macos-latest` and attaches `vitrine-macos-universal.tar.gz` + `.sha256` to GitHub Releases.
+    *   Vitrine caches this bundle in `data/macos-cache/` and dynamically generates tenant-branded `.pkg` (`xar!`) installers directly on Linux.
 
 ---
 
-## 4. OS-Auto-Detecting QuickSupport Portal (`/remote`) & 3-Stage EV Authenticode Pipeline
+## 4. Built-In Agent Migration Hub (`MigrationsHubView`)
 
-<p align="center">
-  <img src="images/quicksupport-portal.png" alt="Vitrine QuickSupport On-Demand Portal" width="82%" />
-</p>
-
-*   **Visitor OS Auto-Detection (`/remote`)**: `QuickSupportPortalView` detects Windows, macOS, or Linux automatically via `navigator.userAgent` and highlights the matching download workflow. For Linux & macOS, it provides both a direct **`.sh` download** and a **`curl` / `wget` fallback terminal one-liner** (`(command -v curl >/dev/null 2>&1 && curl -fsSL ... || wget -qO- ...) | bash`) alongside clear launch steps.
-*   **Multi-Instance MeshCentral 2 Federation (`POST /api/mesh-servers`)**: Optional 3-option token onboarding, federated server discovery, bidirectional group sync (`POST /api/meshcentral/sync`), WebRTC KVM, Headless Ghost desktops, Intel AMT/vPro CIRA, and 5-tier peer WoL.
-*   **3-Stage Authenticode & RFC 3161 Pipeline (`POST /sign`)**: Signs native core binaries (`data/signed-agents/`), companion/tray executables, outer installers, and dynamic PowerShell runbooks with strict verification when enabled.
+*   **Cleanly Leave Legacy MeshCentral 2 Behind**: Structured around an extensible `MigrationProvider` interface (`GET /api/migrations/providers`, starting with `meshcentral2`):
+    1. **Scan & Map** (`/api/migrations/meshcentral2/scan`): Connect to legacy MeshCentral 2 groups/devices and align Clients & Sites.
+    2. **Batch Deploy** (`/api/migrations/meshcentral2/deploy`): Push EV-signed native Vitrine WSS agents over MeshCentral.
+    3. **Live Health Gate** (`/api/migrations/meshcentral2/verify`): Confirms native `/ws/agent` WSS connection, `rpc_exec` response, and fresh telemetry before allowing removal.
+    4. **Safe One-Click Uninstall** (`/api/migrations/meshcentral2/uninstall`): Executes silent `MeshAgent` teardown *through the verified native Vitrine WSS agent*, clearing `mesh_node_id` and marking endpoints `Native Vitrine`.

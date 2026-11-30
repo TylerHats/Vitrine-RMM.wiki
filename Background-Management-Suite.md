@@ -1,46 +1,40 @@
-# Silent Background Management Suite (`v2.8.0`)
+# Silent Background Management Suite & Mobile PWA (`v3.0.0`)
 
-Vitrine RMM enables technicians to troubleshoot and remediate endpoints silently in the background without interrupting the logged-in user or starting a remote screen session, with feature parity across **Windows**, **Linux**, and **macOS**.
+Vitrine RMM lets technicians troubleshoot and remediate endpoints silently in the background over native WSS (`/ws/agent`) with zero MeshCentral dependency and full feature parity across **Windows**, **Linux**, and **macOS**.
 
 <p align="center">
-  <img src="images/background-tools-terminal.png" alt="Live MS2 ConPTY Background Management Suite Terminal" width="90%" />
+  <img src="images/background-tools-terminal.png" alt="Live Native ConPTY Background Management Suite Terminal" width="90%" />
 </p>
 
 ---
 
-## 1. Interactive Live ConPTY Terminals (`/ws/terminal`)
+## 1. Multi-Tab Native ConPTY / POSIX PTY & Pop-Out Windows (`/ws/terminal`)
 
-*   **Dynamic Execution Context Toggle (`runAs=system|user`)**: Switch live between elevated **`NT AUTHORITY\SYSTEM` / `root`** context and the **`Logged-In User`** context (`SYSTEM` Service Token vs console session UID).
-*   **Multi-Shell Selection (`shell=powershell|cmd|bash|sh|zsh`)**: Choose `PowerShell 7/5.1` or `CMD.exe` on Windows, `bash` or `sh` on Linux, and `zsh` or `bash` on macOS.
-*   **Persistent `/ws/agent` `rpc_exec` & Bulletproof PowerShell Dispatch (`v2.8.0`)**: Both Windows (`vitrine-companion.exe` over WinHTTP WSS) and Linux/macOS (`vitrine-agent` C++17 `posix-desktop`/`posix-headless` over OpenSSL WSS) support direct `rpc_exec` command & telemetry streaming over `/ws/agent` with automatic HTTP/MeshCentral fallback. On MeshCentral PowerShell paths, single-line probes execute cleanly inline via MeshAgent `type: 2`, while multi-line scripts, scripts with `#` comments, or explicit `exit N` codes stream with UTF-8 BOM staging and exact `__VITRINE_RC` exit-code propagation.
-
----
-
-## 2. Silent Process & Services / Daemons Manager
-
-*   **Process Tree (`GET /api/devices/:id/processes`)**: Live listing of top running processes with PID, user context, CPU %, RAM MB, and thread count, plus remote termination (`POST /api/devices/:id/processes/:pid/kill`).
-*   **Services & Daemons Controller (`GET /api/devices/:id/services`)**: Inspect and manage Windows SCM Services (`Get-Service`), Linux `systemd` units, and macOS `launchd` daemons (`Start`, `Stop`, `Restart` via `POST /api/devices/:id/services/:name/:action`).
+*   **Parallel Multi-Tab Shell Bar (`MultiTabTerminalPanel`)**: Open multiple simultaneous shell tabs (`+ PowerShell`, `+ CMD`, `+ Bash`, `+ Zsh`) inside `BackgroundToolsModal`, toggling live between **`NT AUTHORITY\SYSTEM` / `root`** and **`Logged-In User`** context (`runAs=system|user`) over native Windows **ConPTY** (`CreatePseudoConsole`) and POSIX **`openpty()` / `forkpty()`**.
+*   **Standalone Pop-Out Windows**: Pop out **Terminal** (`/popout/terminal/:deviceId`), **Interactive Remote Control** (`/popout/remote/:deviceId`), or **Ghost Session** (`/popout/ghost/:deviceId`) into independent browser windows for multi-monitor workflows.
 
 ---
 
-## 3. Stateful Registry, `sysctl` & `.plist` Editor
+## 2. Reverse-Proxy-Safe 2 MiB Chunked File Transfers & ACL Editor
 
-*   **Browse & Mutate (`GET`, `POST`, `DELETE /api/devices/:id/registry`)**:
-    *   **Windows**: Navigate registry hives (`HKLM`, `HKCU`), inspect values, and create/update/delete `REG_SZ`, `REG_DWORD`, `REG_BINARY`, and `REG_MULTI_SZ` entries.
-    *   **Linux**: Inspect and modify `/etc/sysctl.d` kernel parameters and `/etc/ssh/sshd_config` settings.
-    *   **macOS**: Inspect and modify `/Library/Preferences/*.plist` and `defaults` domains.
+*   **Chunked Streaming (`POST /api/devices/:id/files/chunked-upload/init`, `/chunk`, `/finalize`, `GET .../chunked-download`)**: Transfers files up to **50 MiB** via raw 2 MiB binary chunks with `SHA-256` integrity checks, live progress & MB/s readout, and unbuffered streaming (`X-Accel-Buffering: no`) so large transfers pass cleanly through Nginx, Caddy, Traefik, and Cloudflare Tunnel without hitting HTTP `413` limits.
+*   **Full File Operations & ACL Editor (`GET`/`POST /api/devices/:id/files/permissions`)**: Create folders, rename, move, copy, delete, zip/unzip, execute remote binaries, and inspect/modify NTFS `icacls` or POSIX `chmod`/`chown` permissions.
 
 ---
 
-## 4. Dual-Pane Remote File Manager
+## 3. Process Tree, Service Startup Types, Recursive Registry / `sysctl` / `defaults`, Scheduled Tasks & Startup Items
 
-*   **Filesystem Operations (`GET` / `POST /api/devices/:id/files` & `GET /api/devices/:id/files/download`)**: Browse Windows NTFS, Linux FHS, and macOS APFS paths, upload files, download remote files, create folders (`mkdir`), and delete files (`delete`) directly over the encrypted background channel.
+*   **Process Tree & Kill Tree (`GET /api/devices/:id/processes-tree`, `POST .../kill-tree`)**: Inspect parent/child hierarchies (PPID, binary path, command line, user, CPU/RAM) and terminate full process trees.
+*   **Service Startup Type Editor (`POST /api/devices/:id/services/:name/startup-type`)**: Start/stop/restart services AND change startup types (`Automatic`, `Automatic (Delayed)`, `Manual`, `Disabled` on Windows; `systemd` enable/disable/mask + `journalctl` on Linux; `launchctl` on macOS).
+*   **Cross-OS Config Editor**:
+    *   **Windows**: Recursive Registry search (`POST /api/devices/:id/registry/search`) + full CRUD (`POST /api/devices/:id/registry/value-full`, `DELETE .../key`) supporting `REG_SZ`, `REG_EXPAND_SZ`, `REG_MULTI_SZ`, `REG_DWORD`, `REG_QWORD`, and `REG_BINARY`.
+    *   **Linux / macOS (`GET /api/devices/:id/os-config`)**: Auto-swaps tab to **Linux `sysctl` & `/etc` Config Editor** or **macOS `defaults` & `.plist` Editor**.
+*   **Rich Scheduled Tasks & Cross-OS Startup Programs**:
+    *   Create, edit, run, enable/disable, and delete Windows Task Scheduler jobs, Linux `systemd` timers/`cron`, and macOS `launchd` jobs (`POST /api/devices/:id/tasks/create`, `PUT .../update`, `DELETE .../:name`).
+    *   Manage Windows `Run`/`RunOnce`/Startup folders/`StartupApproved`, Linux XDG autostart/`systemd`, and macOS `LaunchAgents`/Login Items via `/api/devices/:id/startup-items`.
 
 ---
 
-## 5. Event Logs, Scheduled Tasks & Two-Way Tray Chat
+## 4. Mobile-Optimized PWA Mode & Desktop View Override
 
-*   **Unified Event Log Viewer (`GET /api/devices/:id/eventlogs`)**: Query Windows Event Logs (`System`, `Application`, `Security`), Linux `journald`, and macOS Unified Logs.
-*   **Scheduled Tasks, Cron & Launchd (`GET` & `POST /api/devices/:id/tasks`)**: View non-noise Windows Task Scheduler tasks, Linux timers/cron, and macOS `launchd` jobs, and trigger `run`, `enable`, or `disable`.
-*   **Two-Way Endpoint Tray Chat (`GET`/`POST /api/devices/:id/chat` & `POST /api/agent/chat`)**: Technician messages sent from Device Detail queue into `tray_notify` / `unreadChats` for atomic balloon/desktop notification delivery across both **Windows** (`vitrine-companion.exe` -> `vitrine-tray.exe`) and **Linux** (`vitrine-agent` POSIX C++17 + `vitrine-tray.py`), while end-users can message technicians back directly from their themed system tray (`Message IT Support`).
-*   **Per-Device ITFlow Asset Card (`DeviceDetailView`)**: View linked ITFlow client/asset identity (`vitrine-rmm` URL & asset badge), manually trigger `Sync Asset Now` or `Pull From ITFlow`, or unlink an asset directly inside Device Detail.
+*   **Responsive Mobile PWA (`< 768px`)**: Automatically presents a compact mobile navigation bar (`Fleet`, `Devices`, `Alerts`, `Search`, `More`), responsive device filter grids, and touch-friendly action sheets — paired with a persistent **`Desktop View` / `Mobile View`** toggle saved across reloads.
