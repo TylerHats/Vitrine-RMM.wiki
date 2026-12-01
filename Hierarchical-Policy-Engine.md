@@ -35,10 +35,14 @@ Vitrine RMM features a 4-tier cascading policy engine (plus a dedicated QuickSup
 
 ## 2. Dynamic Notice & Reboot Snooze Banner Designer
 
+<p align="center">
+  <img src="images/visual-banner-designer.png" alt="Visual Dynamic Notice and Reboot Snooze Banner Designer" width="82%" />
+</p>
+
 *   **Visual Banner & Reboot Prompt Editor (`PoliciesView` & `POST /api/devices/:id/send-notice`)**:
     *   Design custom glassmorphic desktop banners with live preview, scope targeting (**Global / Client / Site / Role / Device**), custom header labels, accent colors, `Open URL`, `Acknowledge`, and `Dismiss` buttons.
     *   **Reboot Banner Mode**: Adds `Reboot Now`, configurable **Snooze interval dropdown** (`15m`, `30m`, `60m`, `120m`, `240m`), max cumulative snooze cap, live countdown timer, and optional force-reboot expiry.
-    *   **Cross-OS Native Delivery & Telemetry (`POST /api/agent/banner-ack`, `GET /api/devices/:id/banner-acks`)**: Delivered live over WSS `/ws/agent` (with HTTP check-in fallback) and rendered natively via Win32 custom-painted dialogs (`vitrine-tray.exe` with `banner-ack-outbox.json` handoff), Linux desktop notification/dialog helpers (`zenity`/`kdialog`/`notify-send`), and macOS `VitrineHelper` `NSAlert` dialogs — recording `acknowledge`, `dismiss`, `snooze`, `open_url`, and `reboot_now` events back to Vitrine.
+    *   **Cross-OS Native Delivery & Telemetry (`POST /api/agent/banner-ack`, `GET /api/devices/:id/banner-acks`)**: Delivered live over WSS `/ws/agent` (with HTTP check-in fallback) and rendered natively via Win32 custom-painted dialogs (`vitrine-tray.exe` with `banner-ack-outbox.json` handoff), Linux desktop notification/dialog helpers (`zenity`/`kdialog`/`notify-send`), and macOS `VitrineHelper` floating glassmorphic `NSPanel` banners — recording `acknowledge`, `dismiss`, `snooze`, `open_url`, and `reboot_now` events back to Vitrine.
 
 ---
 

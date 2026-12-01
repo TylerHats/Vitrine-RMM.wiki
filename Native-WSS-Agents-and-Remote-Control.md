@@ -10,17 +10,21 @@ Vitrine RMM **v3.0.0** operates **100% natively over persistent WebSockets (`/ws
 
 ## 1. Native Interactive Remote Control, Ghost Sessions & Server-Side Recording
 
+<p align="center">
+  <img src="images/remote-control-amt-ghost.png" alt="Native WSS Remote Control, Ghost Sessions, Intel AMT RFB KVM and SOL Console" width="90%" />
+</p>
+
 *   **Shared Media Hub & `ffmpeg` VP8 Recorder (`/ws/media/:sessionId`, `mediaHub.ts`)**:
     *   Streams compressed JPEG video frames (`VMF1` framing) and mouse/keyboard/clipboard/control events directly between browser HTML5 `<canvas>` viewers (or standalone `/popout/remote/:deviceId` & `/popout/ghost/:deviceId` windows) and native endpoint agents over `/ws/agent`.
     *   **Automatic Server-Side `.webm` Recording (`session_recordings`)**: Pipes relayed video frames directly into server-side `ffmpeg` to produce playable VP8 `.webm` files in `data/recordings/` with SHA-256 checksums (zero browser `getDisplayMedia` prompt).
 *   **Native Interactive Remote Control**:
     *   **Windows (`win_media.hpp`)**: `vitrine-companion.exe` (`LocalSystem` Service in Session 0) spawns an interactive console helper (`--media-helper`) across dual unidirectional Named Pipes (`_up`/`_dn`) with DPI awareness and **`TokenUIAccess = 1`**, capturing `winsta0\default` and `winsta0\winlogon` (UAC & lock/login screens) and injecting `SendInput` mouse/keyboard/SAS (`Ctrl+Alt+Del`).
     *   **Linux (`posix_media.hpp`)**: Runtime `dlopen` `libX11`/`libXtst` capture & scaled input on X11 sessions, plus fast Wayland detection reporting clear status (`unavailable` with instant fallback guidance to Ghost Session or PTY without blocking).
-    *   **macOS (`posix_media.hpp` + `VitrineHelper.swift`)**: C++ `posix_media.hpp` streams view-only frames via `screencapture -x -t jpg -C` (interactive `CGEventPost` input injection and `ScreenCaptureKit` capture are not yet implemented), while `VitrineHelper` inspects Screen Recording permissions via `--check-permissions` (`CGPreflightScreenCaptureAccess`).
+    *   **macOS (`posix_media.hpp` + `VitrineHelper.swift`)**: `VitrineHelper --capture-stream` streams continuous frames via macOS **`ScreenCaptureKit`** (with automatic `< 12.3` `screencapture` fallback) over `[4B BE len][JPEG]` stdout piping to `posix_media.hpp`, paired with **`CGEventPost`** interactive mouse/wheel/keyboard injection, `media_clipboard` pasteboard sync, and `--check-permissions` diagnostics (`CGPreflightScreenCaptureAccess` + `AXIsProcessTrusted`).
 *   **Native Ghost Sessions (`mode: 'ghost'`) — Zero Physical Screen Disturbance**:
     *   **Windows**: Creates an isolated Win32 desktop (`CreateDesktopW`) inside the active session, launching `conhost.exe` (`cmd.exe` / `powershell.exe`) and GUI apps (`notepad.exe`, `taskmgr.exe`, `regedit.exe`, `control.exe`, `services.msc`) composited offscreen via `PrintWindow` while leaving the end-user's screen completely untouched.
     *   **Linux**: Spawns an isolated `Xvfb` virtual display + Ghost app launcher captured via `libX11`/`libXtst` with process-group cleanup (`0` orphaned `Xvfb` processes on close).
-    *   **macOS**: Runs as a backstage PTY/shell multiplexer session over native WSS with zero disruption to the physical GUI desktop.
+    *   **macOS**: Creates a real interactive `forkpty` backstage shell rendered continuously into an offscreen 5x7 console JPEG framebuffer (`VMF1` frames) with full keyboard/clipboard interaction over WSS and zero disruption to the physical Cocoa desktop.
 *   **Login-Screen Detection & Consent Timeout Handling**:
     *   Windows (`WTSSessionInfoEx` + `OpenInputDesktop`), Linux (`loginctl` `LockedHint`/`greeter`), and macOS (`ioreg` `CGSSessionScreenIsLocked`) report real lock/login screen state so unattended/locked endpoints apply policy-approved auto-allow rules cleanly and normalize consent timeout actions (`allow` / `autoconnect`).
 
@@ -50,8 +54,8 @@ Vitrine compiles **5 standalone 64-bit Windows PE executables** via **Clang + LL
 
 *   **Linux (`x86_64` & `arm64`, Desktop & Headless)**: Unified C++17 POSIX agent with runtime `dlopen` OpenSSL WSS, `forkpty` multi-tab terminals, X11/Xvfb Ghost media, `apt`/`dnf`/`pacman`/`snap`/`flatpak` inventory & 1-click uninstall, click-to-run **`.deb` / `.rpm` GUI packages** with GTK3 confirmation dialog, and headless `.sh` installers.
 *   **macOS Universal CI & Linux-Native `.pkg` Builder (`macosPackageBuilder.ts`)**:
-    *   GitHub Actions workflow (`.github/workflows/macos-agent.yml`) compiles universal (`arm64` + `x86_64`) C++ `vitrine-agent-macos-universal` (`screencapture` view streaming + PTY/shell Ghost) and Swift `VitrineHelper` (`NSStatusBar` tray, `NSAlert` dynamic/reboot banners reporting to `/api/agent/banner-ack`, `--check-permissions`) on `macos-latest` and attaches `vitrine-macos-universal.tar.gz` + `.sha256` to GitHub Releases.
-    *   Vitrine caches this bundle in `data/macos-cache/` and dynamically generates tenant-branded `.pkg` (`xar!`) installers directly on Linux. A server-side `POST /api/agent/filevault-escrow` endpoint is also ready to store encrypted FileVault Personal Recovery Keys pushed by enrollment/remediation scripts.
+    *   GitHub Actions workflow (`.github/workflows/macos-agent.yml`) compiles universal (`arm64` + `x86_64`) C++ `vitrine-agent-macos-universal` (`ScreenCaptureKit` + `CGEventPost` interactive control + `forkpty` Ghost canvas + automatic FileVault PRK escrow on daemon startup & `filevault_escrow` task push) and Swift `VitrineHelper` (`NSStatusBar` menu bar tray, floating glassmorphic `NSPanel` notice/reboot countdown & snooze dropdown reporting to `/api/agent/banner-ack`, `--check-permissions` Screen Recording & Accessibility probe) on `macos-latest` and attaches `vitrine-macos-universal.tar.gz` + `.sha256` to GitHub Releases.
+    *   Vitrine caches this bundle in `data/macos-cache/`, dynamically generates tenant-branded `.pkg` (`xar!`) installers directly on Linux, and automatically stores encrypted FileVault Personal Recovery Keys pushed to `POST /api/agent/filevault-escrow`.
 
 ---
 

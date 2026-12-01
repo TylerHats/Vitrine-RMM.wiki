@@ -18,7 +18,7 @@ This guide covers deploying **Vitrine RMM v3.0.0** cleanly on bare-metal Debian/
     *   **`g++`** plus cross-compiler **`g++-aarch64-linux-gnu`** (on `x86_64`) or **`g++-x86-64-linux-gnu`** (on `arm64`) to compile desktop & headless C++17 Linux native binaries (`vitrine-agent-linux-{x86_64,arm64}` and `-headless-*`) in `backend/posix-agent/build.sh`.
     *   **macOS Universal Builds**: `.github/workflows/macos-agent.yml` compiles universal (`arm64` + `x86_64`) `vitrine-agent-macos-universal` and Swift `VitrineHelper` on `macos-latest` and publishes `vitrine-macos-universal.tar.gz` to GitHub Releases. Vitrine fetches/caches this archive into `data/macos-cache/` at runtime and builds tenant-branded `.pkg` installers natively on Linux with zero Xcode dependency.
 *   **Network Ports**:
-    *   `8080/tcp` — Vitrine RMM Web UI, REST API, `/ws/agent`, `/ws/media/:sessionId`, `/ws/terminal`, `/ws/telemetry`, `/ws/proxy-selftest`, and `/ws/amt-kvm/:deviceId` (place behind Nginx, Caddy, Traefik, or Cloudflare Tunnel with TLS termination).
+    *   `8080/tcp` — Vitrine RMM Web UI, REST API, `/ws/agent`, `/ws/media/:sessionId`, `/ws/terminal`, `/ws/telemetry`, `/ws/proxy-selftest`, `/ws/amt-kvm/:deviceId`, and `/ws/amt-sol/:deviceId` (place behind Nginx, Caddy, Traefik, or Cloudflare Tunnel with TLS termination).
     *   `4433/tcp` — *(Optional)* Native Intel vPro / AMT CIRA MPS TLS listener (started **only** when the opt-in `intel_amt` Feature Module is enabled and configured).
 
 ---
@@ -26,9 +26,6 @@ This guide covers deploying **Vitrine RMM v3.0.0** cleanly on bare-metal Debian/
 ## 2. Automated Bare-Metal Installation (`systemd`)
 
 ```bash
-# Install media recording & TLS prerequisites before running install.sh
-sudo apt-get update && sudo apt-get install -y ffmpeg openssl
-
 git clone https://github.com/TylerHats/Vitrine-RMM.git
 cd Vitrine-RMM
 chmod +x install.sh
@@ -36,10 +33,10 @@ chmod +x install.sh
 ```
 
 ### What `install.sh` Performs
-1. Verifies **Node.js 20+** & `npm` and checks/installs `clang`, `lld`, `mingw-w64`, and the POSIX cross-compiler (`g++-aarch64-linux-gnu` / `g++-x86-64-linux-gnu`).
+1. Verifies/installs **Node.js 20+**, **`npm`**, **`ffmpeg`**, **`openssl`**, **`ca-certificates`**, `clang`, `lld`, `mingw-w64`, and the POSIX cross-compiler (`g++-aarch64-linux-gnu` / `g++-x86-64-linux-gnu`) automatically on Debian/Ubuntu (`apt-get`) or RHEL/Fedora (`dnf`).
 2. Installs dependencies cleanly across `frontend/` and `backend/` (`npm ci`).
 3. Builds the React 18 frontend (`frontend/dist`) and TypeScript backend + 5 native Windows UCRT PE templates (`backend/dist/windows-agents/*.exe`) + 4 Linux x86_64/ARM64 C++17 native agents (`backend/dist/posix-agents/`).
-4. Locks `./data` subdirectories (`backups/`, `packages/`, `signed-agents/`, `signing-staging/`, `recordings/`) down with `chmod 700` while preserving existing `.env` secrets across upgrades (`data/macos-cache/` is created automatically when syncing macOS releases).
+4. Locks `./data` subdirectories (`backups/`, `packages/`, `signed-agents/`, `signing-staging/`, `recordings/`, `macos-cache/`) down with `chmod 700` while preserving existing `.env` secrets across upgrades.
 5. Safely installs and starts `/etc/systemd/system/vitrine-rmm.service` without interfering with any neighboring MeshCentral 2 installation.
 
 ### Managing `vitrine-rmm.service`
@@ -110,7 +107,11 @@ For full container environment variables, see [`DOCKER_README.md`](https://githu
        *   **Disabled by Default (Opt-In)**: `backups` (`Endpoint Backup & Recovery`), `documentation` (`Runbooks & Knowledge Base`), `psa_ticketing` (`Built-In PSA Tickets & Time Tracking`), `guest_access` (`Guest & Vendor Access Portal`), `shadow_it` (`Shadow IT & Rogue Tool Detection`), `intel_amt` (`Intel vPro / AMT Out-of-Band Engine`).
 
 <p align="center">
-  <img src="images/settings-overview.png" alt="Vitrine RMM Focused Settings & Feature Modules" width="90%" />
+  <img src="images/settings-overview.png" alt="Vitrine RMM Focused Settings" width="90%" />
+</p>
+
+<p align="center">
+  <img src="images/feature-modules-settings.png" alt="Global Admin Feature Modules Toggles" width="90%" />
 </p>
 
 ### `Settings` Navigation Tabs Reference
@@ -132,14 +133,28 @@ For full container environment variables, see [`DOCKER_README.md`](https://githu
 *   **Automatic Schema Migration (`v19`)**: Startup automatically upgrades SQLite WAL databases to Schema `v19` (export an encrypted `.vrmm-backup.gz` archive before upgrading).
 *   **Removed Active MDM Profile Management**: MDM profile creation, CRUD tabs, policy bindings, and `/api/mdm-profiles` endpoints have been removed. Passive read-only OS MDM enrollment inventory (`mdm_enrolled`, `mdm_provider`) remains preserved on devices.
 *   **Opt-In Module Defaults**: `documentation`, `psa_ticketing`, and `guest_access` now start **OFF** by default in **`Settings -> Feature Modules`** — re-enable any module used prior to upgrading.
-*   **Bare-Metal Runtime Tools**: Install `ffmpeg` and `openssl` on existing bare-metal hosts so automatic `.webm` session recording and TLS cert generation function out of the box.
+*   **Bare-Metal Runtime Tools**: Re-running `./install.sh` automatically installs missing `ffmpeg`, `openssl`, and `ca-certificates` packages (or install manually via `apt`/`dnf`) so `.webm` session recording and TLS cert generation function out of the box.
 *   **Optional MeshCentral Transition**: Existing MeshCentral-managed fleets can transition gradually via **Agent Migrations** without requiring MeshCentral during new installs.
 
 ---
 
-## 6. Clean Uninstallation
+## 6. Clean Uninstallation & Selective Data Retention (`uninstall.sh`)
 
 ```bash
+# Interactive wizard (keep all data, pick datasets individually, or full wipe)
 ./uninstall.sh
+
+# Non-interactive automated examples:
+./uninstall.sh --non-interactive --export-backup ~/vitrine-final.vrmm-backup.gz --keep-backups --keep-env
+./uninstall.sh --non-interactive --purge-all-data --remove-agents --remove-dir
 ```
-Optionally cleans Vitrine companion agents across managed endpoints, exports a final encrypted backup, removes `vitrine-rmm.service`, and preserves any separate legacy MeshCentral installation.
+
+`uninstall.sh` cleanly stops and removes `vitrine-rmm.service` (without touching any external MeshCentral 2 service or directory), supports exporting a final `0600` compressed backup tarball (`--export-backup`), optionally cleans Vitrine companion artifacts on remote agents (`--remove-agents`), and provides granular interactive or CLI retention flags:
+*   `--keep-db` *(keep `data/vitrine.db*`)*
+*   `--keep-vault` *(keep `data/.vault-key.json`)*
+*   `--keep-backups` *(keep `data/backups/`)*
+*   `--keep-recordings` *(keep `data/recordings/`)*
+*   `--keep-packages` *(keep `data/packages/`, `signed-agents/`, `signing-staging/`, `macos-cache/`)*
+*   `--keep-branding` *(keep custom `branding/` logos)*
+*   `--keep-env` *(keep `.env` secrets & host config)*
+*   `--purge-all-data` + optional `--remove-dir` *(complete data and installation directory removal after confirmation / non-interactive flag)*

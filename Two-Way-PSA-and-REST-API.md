@@ -43,7 +43,8 @@ Authenticate REST integrations using **Scoped API Keys (`Authorization: Bearer v
 *   **Fleet, Telemetry, Patching, Files & Background Tools**:
     *   `GET /api/devices`, `GET /api/devices/:id`, `POST /api/devices/query`, `GET /api/devices/filter-options`
     *   `POST /api/devices/:id/telemetry/deep-scan`, `GET .../telemetry/extended`, `POST .../reveal-os-key`, `POST .../software/:softId/uninstall`, `POST .../defender/apply`
-    *   `POST /api/patches/:id/rollback`, `POST /api/patches/third-party-auto`
+    *   `GET /api/devices/:id/oem-drivers/updates`, `POST .../oem-drivers/scan`, `POST .../oem-drivers/apply`
+    *   `POST /api/patches/blacklist`, `POST /api/patches/:id/rollback`, `POST /api/patches/third-party-auto`
     *   `GET /api/devices/:id/processes-tree`, `POST .../processes/:pid/kill-tree`, `POST .../services/:name/startup-type`
     *   `POST /api/devices/:id/registry/search`, `POST .../value-full`, `DELETE .../key`, `GET .../os-config`
     *   `POST /api/devices/:id/tasks/create`, `PUT .../tasks/update`, `DELETE .../tasks/:name`, `GET`/`POST`/`DELETE /api/devices/:id/startup-items`
@@ -52,12 +53,12 @@ Authenticate REST integrations using **Scoped API Keys (`Authorization: Bearer v
 *   **Relays, L2 Topology, Redfish, Backups, Shadow IT, Migrations & AMT**:
     *   `GET /api/relays`, `PUT /api/relays/tenant/:tenantId`, `PUT /api/relays/site/:siteId`, `GET /api/devices/:id/relay-assignments`
     *   `GET /api/discovery/links`, `POST /api/discovery/lldp-walk`, `POST /api/network-appliances/:id/redfish/inspect|action`
-    *   `GET`/`POST`/`DELETE /api/backup-storage-targets`, `POST /api/devices/:id/backup/restic-run`, `GET .../snapshots`, `POST .../restore`
+    *   `GET`/`POST`/`DELETE /api/backup-storage-targets`, `POST /api/devices/:id/backup/restic-run`, `GET .../snapshots`, `GET .../snapshots/:snapshotId/files`, `POST .../restore`
     *   `GET /api/shadow-it`, `POST /api/shadow-it/scan`, `PUT /api/shadow-it/:id/status`, `POST /api/shadow-it/:id/remediate`
     *   `GET /api/migrations/providers`, `POST /api/migrations/:providerId/scan|deploy|verify|uninstall`
-    *   `GET /api/amt/status`, `POST /api/amt/generate-cert`, `POST /api/devices/:id/amt/provision-mebx|reveal-mebx|power`
+    *   `GET /api/amt/status`, `POST /api/amt/generate-cert`, `POST /api/devices/:id/amt/provision-mebx|reveal-mebx|power` *(actions include `boot_bios` & `boot_sol`)*
 *   **Remote Control, Ghost Sessions, Recordings & OTA**:
-    *   `POST /api/devices/:id/remote-session` (`mode: 'interactive' | 'view_only' | 'ghost' | 'amt_kvm'`), `POST /api/remote-sessions/:sessionId/stop`
+    *   `POST /api/devices/:id/remote-session` (`mode: 'interactive' | 'view_only' | 'ghost' | 'amt_kvm' | 'amt_sol'`), `POST /api/remote-sessions/:sessionId/stop`
     *   `POST /api/remote-sessions/:id/elevate`, `POST /api/devices/:id/remote-session/consent-bypass`, `POST /api/devices/:id/lock-screen`
     *   `GET /api/agent/ota-manifest`, `GET /api/agent/ota-binary/:platform`, `POST /api/devices/:id/ota-update`
 *   **WebSockets**:
@@ -66,4 +67,5 @@ Authenticate REST integrations using **Scoped API Keys (`Authorization: Bearer v
     *   `/ws/terminal` — Multi-tab ConPTY / `forkpty` interactive shells (`{ type: 'data', data }`).
     *   `/ws/telemetry` — Real-time Web UI CPU, RAM, and Network telemetry streams.
     *   `/ws/proxy-selftest` — Live reverse proxy WebSocket upgrade, ping/pong, and binary echo probe.
-    *   `/ws/amt-kvm/:deviceId` — Raw Intel AMT port `16994` (`KVMR`) redirection WebSocket bridge.
+    *   `/ws/amt-kvm/:deviceId` — Intel AMT port `16994` Redirection (`0x10..0x14` Digest/Basic auth) -> RFB 3.8/4.0 hardware KVM WebSocket bridge.
+    *   `/ws/amt-sol/:deviceId` — Intel AMT port `16994` Redirection -> Serial-Over-LAN (`SOL`, `0x20..0x2B`) `@xterm/xterm` console WebSocket bridge.

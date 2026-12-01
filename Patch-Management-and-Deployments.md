@@ -20,9 +20,14 @@ Vitrine RMM (`v3.0.0`) expands endpoint visibility with deep telemetry scans, en
 
 ## 2. Cross-OS Software Inventory, 1-Click Silent Uninstall & Automated Patching
 
+<p align="center">
+  <img src="images/oem-drivers-firmware.png" alt="Native OEM Driver and Firmware Platform" width="90%" />
+</p>
+
 *   **Full Package Manager Coverage**: Captures Windows `Uninstall` registry (`UninstallString` & `QuietUninstallString`), Linux **`apt`**, **`dnf`/`yum`**, **`pacman`**, **`snap`**, and **`flatpak`**, and macOS `softwareupdate`, `/Applications`, `pkgutil`, and `brew`.
 *   **1-Click Silent Uninstall (`POST /api/devices/:id/software/:softId/uninstall`)**: Uninstalls Windows MSI/EXE packages silently or executes `apt`/`dnf`/`pacman`/`snap`/`flatpak` removal directly from **Device Detail** with live output and inventory refresh.
-*   **OEM Driver Inventory & Automated OS/3rd-Party Patching**: Deep telemetry inventories signed OEM hardware drivers (`oem_drivers_json` via `Win32_PnPSignedDriver`), classifies OS updates (`Monitor`, `Approve`, `Install`, `Delay`, `Schedule`), correlates NVD CVEs, supports KB Blacklist + OS patch rollback (`POST /api/patches/:id/rollback`), and dispatches automated 3rd-party upgrades (`POST /api/patches/third-party-auto`) via `winget`, `brew`, or `apt`/`dnf` *(note: automated Dell DCU / Lenovo / HP CLI tools and per-package blacklist filtering inside `third-party-auto` are not yet implemented)*.
+*   **Native OEM Driver & Firmware Platform (`oemDrivers.ts`)**: Auto-detects hardware OEM platform and scans/applies vendor-native drivers & UEFI/BIOS firmware updates over Vitrine WSS via **Dell Command | Update** (`dcu-cli.exe`), **Lenovo System Update** (`LSUClient`), **HP Image Assistant / HPCMSL**, and **Linux LVFS (`fwupdmgr`)** (`GET /api/devices/:id/oem-drivers/updates`, `POST .../oem-drivers/scan`, `POST .../oem-drivers/apply`) with persisted results on both **Device Detail** and **Patch & Software -> OEM Drivers & Firmware**.
+*   **KB-Blocklist-Enforced OS & 3rd-Party Auto-Patching**: Classifies OS updates (`Monitor`, `Approve`, `Install`, `Delay`, `Schedule`), correlates NVD CVEs, supports OS patch rollback (`POST /api/patches/:id/rollback`), and dispatches one-click automated 3rd-party upgrades (`POST /api/patches/third-party-auto` / **Auto-Patch 3rd-Party** button) across `winget`, `brew`, `apt`, and `dnf` while strictly excluding tenant/OS-scoped **`kb_blacklist`** entries.
 
 ---
 

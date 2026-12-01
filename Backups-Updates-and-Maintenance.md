@@ -17,10 +17,14 @@ Vitrine RMM includes AES-256-GCM control-plane snapshots, **modular Endpoint Res
 
 ## 2. Modular Endpoint Backup & Recovery (`backups` Module — OFF by Default)
 
-*   **Storage Targets (`GET`/`POST`/`DELETE /api/backup-storage-targets`)**: Configure **`local`** (Local Host Path), **`smb` / `nfs`** (mounted/accessible UNC or network share path on the endpoint), or **`s3`** (AWS S3 / Backblaze B2 / S3-compatible with encrypted access keys auto-injected via environment variables).
-*   **Automated Restic Setup, Snapshots & Target-Directory Restore**:
-    *   `POST /api/devices/:id/backup/restic-run`: Automatically detects/installs `restic` on Windows/Linux/macOS endpoints (`winget`, `apt`, `dnf`, `brew`), initializes an encrypted repository against the selected storage target, runs an incremental snapshot, and prunes retention (`--keep-daily`, `--keep-weekly`).
-    *   `GET /api/devices/:id/backup/snapshots` & `POST /api/devices/:id/backup/restore`: Browse encrypted snapshots and run `restic restore <snapshotId> --target <restorePath>` back to a target directory on the endpoint cleanly (note: single-file `--include` selection and `rest:` server targets are not yet implemented).
+<p align="center">
+  <img src="images/endpoint-backups-restic.png" alt="Restic REST/S3 Storage Targets and Granular File Recovery Browser" width="90%" />
+</p>
+
+*   **Storage Targets (`GET`/`POST`/`DELETE /api/backup-storage-targets`)**: Configure **`local`** (Local Host Path), **`smb` / `nfs`** (with automatic OS mount/unmount wrappers — Windows `net use` and Linux/macOS `mount -t cifs` / `mount_smbfs` / `mount -t nfs`), **`rest`** (append-only `rest:https://...` Restic REST Server targets), or **`s3`** (AWS S3 / Backblaze B2 / Wasabi / MinIO with encrypted keys injected via environment variables).
+*   **Automated Restic Setup, Snapshots, File Browser & Selective Restore**:
+    *   `POST /api/devices/:id/backup/restic-run`: Automatically detects/installs `restic` on Windows/Linux/macOS endpoints (`winget`, `apt`, `dnf`, `brew`), mounts network targets automatically if needed, initializes an encrypted repository, runs an incremental snapshot, and prunes retention (`--keep-daily`, `--keep-weekly`).
+    *   `GET /api/devices/:id/backup/snapshots`, `GET .../snapshots/:snapshotId/files`, & `POST .../restore`: List encrypted snapshots, inspect directory/file trees live via `restic ls --json`, and restore either entire snapshots or checked paths cleanly via `--include` directly from **Endpoint Backups** or **Device Detail**.
 
 ---
 

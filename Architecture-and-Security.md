@@ -21,6 +21,10 @@ Super Admins can create **Custom Roles**, issue **Scoped REST API Keys (`vrmm_li
 
 ## 2. Cryptographic HMAC-SHA256 Hash-Chained Audit Logs
 
+<p align="center">
+  <img src="images/audit-global-search.png" alt="HMAC-SHA256 Audit Chain Explorer and Global Search" width="90%" />
+</p>
+
 *   **Tamper-Evident Ledger (`audit_logs`)**: Every audit entry stores sequential `seq_num`, `prev_hash`, and `row_hash` computed inside an atomic database transaction using `HMAC-SHA256` with a derived vault audit key.
 *   **Live Chain Verification (`GET /api/audit-logs/verify`)**: Walks the entire audit log returning `{ valid, totalChecked, brokenAtSeq, headHash }`. **Audit Explorer** displays a live Chain Integrity badge, **Verify Chain Now** button, and signed JSON / CSV exports.
 
@@ -30,7 +34,7 @@ Super Admins can create **Custom Roles**, issue **Scoped REST API Keys (`vrmm_li
 
 *   **Local Scrypt Auth + Mandatory MFA**: Passwords are hashed with memory-hard `scrypt` (`N=16384`). Every user enrolls an RFC 6238 TOTP authenticator secret with 8 hashed single-use recovery codes.
 *   **OpenID Connect (`Auth Code + S256 PKCE`) SSO**: Supports `Authentik`, `Keycloak`, `Pocket ID`, `Okta`, and `Entra ID` with cookie-bound & server-verified `state`, `PKCE` verifier, `nonce`, asymmetric JWKS verification, immutable `(issuer, sub)` identity binding, and verified-email (`email_verified=true`) matching against pre-registered RBAC accounts.
-*   **Session-Verified WebSockets & CSRF Protection**: `/ws/*` upgrades (`/ws/agent`, `/ws/media/:sessionId`, `/ws/terminal`, `/ws/telemetry`, `/ws/proxy-selftest`, `/ws/amt-kvm/:deviceId`) validate allowed `Origin` headers, re-verify session revocation live, and enforce `X-Vitrine-CSRF: 1` on mutating cookie-authenticated requests.
+*   **Session-Verified WebSockets & CSRF Protection**: `/ws/*` upgrades (`/ws/agent`, `/ws/media/:sessionId`, `/ws/terminal`, `/ws/telemetry`, `/ws/proxy-selftest`, `/ws/amt-kvm/:deviceId`, `/ws/amt-sol/:deviceId`) validate allowed `Origin` headers, re-verify session revocation live, and enforce `X-Vitrine-CSRF: 1` on mutating cookie-authenticated requests.
 *   **Native Agent Auth & Secret-Field Redaction**: Persistent `/ws/agent` upgrades authenticate endpoints using per-device tokens (`x-vitrine-agent-token` / `agentAuthToken`), while Global Search (`/api/search`) and Devices advanced filters (`/api/devices/query`) strictly exclude `secret`-type Custom Attributes.
 *   **Strict CSP & SSRF Guards**: Enforces `script-src 'self'; object-src 'none'` and DNS-pinned, non-redirecting outbound fetch validation blocking cloud metadata (`169.254.169.254`, `metadata.google.internal`, `100.100.100.200`), link-local, CGNAT, and unapproved private networks.
 
