@@ -1,6 +1,6 @@
-# Native WSS Agents, Remote Control, Ghost Sessions & Migrations (`v3.0.0`)
+# Native WSS Agents, Remote Control, Ghost Sessions & Migrations (`v3.1.0`)
 
-Vitrine RMM **v3.0.0** operates **100% natively over persistent WebSockets (`/ws/agent` & `/ws/media/:sessionId`) with zero MeshCentral 2 dependency** across Windows, Linux, and macOS. MeshCentral 2 remains strictly optional for legacy migrations via the built-in **Agent Migration Hub**.
+Vitrine RMM **v3.1.0** operates **100% natively over persistent WebSockets (`/ws/agent` & `/ws/media/:sessionId`) with zero MeshCentral 2 dependency** across Windows, Linux, and macOS (authenticating endpoints via O(1) HMAC-SHA256 indexed `agent_token_hash`). MeshCentral 2 remains strictly optional for legacy migrations via the built-in **Agent Migration Hub**.
 
 <p align="center">
   <img src="images/windows-agent-live.png" alt="Native Signed Windows Agent Installer Running Live on Windows 11" width="75%" />
@@ -24,9 +24,10 @@ Vitrine RMM **v3.0.0** operates **100% natively over persistent WebSockets (`/ws
 *   **Native Ghost Sessions (`mode: 'ghost'`) — Zero Physical Screen Disturbance**:
     *   **Windows**: Creates an isolated Win32 desktop (`CreateDesktopW`) inside the active session, launching `conhost.exe` (`cmd.exe` / `powershell.exe`) and GUI apps (`notepad.exe`, `taskmgr.exe`, `regedit.exe`, `control.exe`, `services.msc`) composited offscreen via `PrintWindow` while leaving the end-user's screen completely untouched.
     *   **Linux**: Spawns an isolated `Xvfb` virtual display + Ghost app launcher captured via `libX11`/`libXtst` with process-group cleanup (`0` orphaned `Xvfb` processes on close).
-    *   **macOS**: Creates a real interactive `forkpty` backstage shell rendered continuously into an offscreen 5x7 console JPEG framebuffer (`VMF1` frames) with full keyboard/clipboard interaction over WSS and zero disruption to the physical Cocoa desktop.
-*   **Login-Screen Detection & Consent Timeout Handling**:
-    *   Windows (`WTSSessionInfoEx` + `OpenInputDesktop`), Linux (`loginctl` `LockedHint`/`greeter`), and macOS (`ioreg` `CGSSessionScreenIsLocked`) report real lock/login screen state so unattended/locked endpoints apply policy-approved auto-allow rules cleanly and normalize consent timeout actions (`allow` / `autoconnect`).
+    *   **macOS**: Creates a real interactive `forkpty` Ghost Session shell rendered continuously into an offscreen 5x7 console JPEG framebuffer (`VMF1` frames) with full keyboard/clipboard interaction over WSS and zero disruption to the physical Cocoa desktop.
+*   **Server-Enforced Two-Way Remote Consent & Lock-Screen Detection (`v3.1.0`)**:
+    *   Windows (`WTSSessionInfoEx` + `OpenInputDesktop`), Linux (`loginctl` `LockedHint`/`greeter`), and macOS (`ioreg` `CGSSessionScreenIsLocked`) report real lock/login screen state.
+    *   Before opening an interactive desktop session (`POST /api/devices/:id/remote-session`), Vitrine evaluates policy consent rules (`consent_skip_roles`, `consent_skip_when_locked`, `consent_timeout_sec`, `consent_timeout_action`) and enforces live **Allow / Deny** prompts over WSS + task queue (`/api/devices/:id/remote-consent/request`, `/api/agent/consent-response`), while keeping **Ghost Sessions** completely exempt.
 
 ---
 
@@ -38,7 +39,7 @@ Vitrine compiles **5 standalone 64-bit Windows PE executables** via **Clang + LL
 | :--- | :--- |
 | **`Install-VitrineAgent.exe`** | **Fleet Agent Installer** (`requireAdministrator`) — Safely stops/upgrades prior service entries, installs `vitrine-companion.exe` + `vitrine-tray.exe`, configures LAPS, and registers `VitrineAgent-Companion`. |
 | **`VitrineCompanionSetup.exe`** | **Companion-Only Setup** (`requireAdministrator`) — Adds Vitrine WSS telemetry, remote media, and tray components without touching legacy agents. |
-| **`VitrineQuickSupport.exe`** | **QuickSupport On-Demand App** (`asInvoker`) — Supports live **Ad-Hoc Elevation** over WSS via either **UAC Prompt (`ShellExecuteExW("runas")`)** or **Tech-Supplied Admin Credentials (`CreateProcessWithLogonW`)** with live privilege badges (`Standard User` vs `Elevated Admin`). |
+| **`VitrineQuickSupport.exe`** | **QuickSupport On-Demand App** (`asInvoker`) — Claims atomic single-use session codes (`409` on replay) and supports live **Ad-Hoc Elevation** over WSS via either **UAC Prompt (`ShellExecuteExW("runas")`)** or **Tech-Supplied Admin Credentials (`CreateProcessWithLogonW`)** with live privilege badges (`Standard User` vs `Elevated Admin`). |
 | **`vitrine-companion.exe`** | **Background Windows Service** — Persistent WinHTTP WSS (`/ws/agent`) + HTTP fallback, multi-tab ConPTY shells, `--media-helper` interactive/Ghost capture, Event Log alerts, native `cmd.exe` batch, OTA self-update, and tray outbox/inbox bridging. |
 | **`vitrine-tray.exe`** | **Desktop System Tray Helper** — Tracks Light/Dark theme, renders Visual Policy custom menu items, delivers chat & **Interactive Notice / Reboot Snooze Modals**, and queues `banner-ack-outbox.json` acknowledgements cleanly. |
 

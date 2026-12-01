@@ -1,9 +1,9 @@
-# Hierarchical Policy Engine, Visual Tray & Dynamic Banners (`v3.0.0`)
+# Hierarchical Policy Engine, Two-Way Consent & Visual Designers (`v3.1.0`)
 
-Vitrine RMM features a 4-tier cascading policy engine (plus a dedicated QuickSupport On-Demand profile) designed to balance MSP-wide standards with granular client, branch, and server role overrides. Note: In **v3.0.0**, active MDM profile management was removed while preserving passive read-only OS MDM enrollment inventory (`mdm_enrolled`, `mdm_provider`).
+Vitrine RMM features a 4-tier cascading policy engine (plus a dedicated QuickSupport On-Demand profile) designed to balance MSP-wide standards with granular client, branch, and server role overrides. Note: Active MDM profile management remains removed while preserving passive read-only OS MDM enrollment inventory (`mdm_enrolled`, `mdm_provider`).
 
 <p align="center">
-  <img src="images/policies-icon-cropper.png" alt="Interactive Square EXE and Tray Icon Cropper Modal" width="82%" />
+  <img src="images/policies-consent-settings.png" alt="Server-Enforced Two-Way Remote Consent Policy Controls" width="84%" />
 </p>
 
 ---
@@ -46,16 +46,35 @@ Vitrine RMM features a 4-tier cascading policy engine (plus a dedicated QuickSup
 
 ---
 
-## 3. Governed Policy Attributes, Event IDs & PSA Auto-Close
+## 3. Server-Enforced Two-Way Remote Consent (`v3.1.0`)
+
+Interactive Remote Desktop connections (`POST /api/devices/:id/remote-session`) enforce user privacy consent directly on the Vitrine control plane via `/api/devices/:id/consent-status`, `/api/devices/:id/remote-consent/request`, `/api/agent/consent-response`, and WSS/task-queue signaling:
+
+| Control | Policy Field | Default Global | Behavior |
+| :--- | :--- | :--- | :--- |
+| **End-User Consent Prompt** | `require_remote_consent` | `Enabled (1)` | Blocks interactive sessions until approved or explicitly exempt |
+| **Consent Prompt Timeout** | `consent_timeout_sec` | `30s` (`5s–300s`) | Maximum wait time for the local user to click **Allow** or **Deny** |
+| **Action If Consent Times Out** | `consent_timeout_action` | `deny` (`allow`/`deny`) | Automatically permits or cancels the request when the timer expires |
+| **When Locked or at Sign-In Screen** | `consent_skip_when_locked` | `Enabled (1)` | Skips prompting when real OS lock/greeter state reports no active unlocked user session |
+| **Skip Consent Prompt by Device Role** | `consent_skip_roles` | `["Server","Domain Controller"]` | Exempts unattended infrastructure roles (configurable per tier with parent-inherit toggles) |
+| **Ghost Session Exemption** | `mode === 'ghost'` | Always Exempt | **Ghost Sessions** run silently in an isolated background session without prompting |
+
+---
+
+## 4. Governed Policy Attributes, Event IDs & PSA Auto-Close
 
 | Attribute | Description | Default Global | Role Example (Server) |
 | :--- | :--- | :--- | :--- |
 | **Telemetry Interval** | Frequency of CPU, RAM, and disk reporting | `30s` | `10s` (High frequency) |
-| **Remote Consent & Lock Check** | Require user consent; auto-detect lock/login screens and timeout action | `Yes (True)` | `No (False)` (Unattended) |
+| **Remote Consent & Lock Check** | Two-Way Allow/Deny prompt, timeout action, lock/login screen check & role skips | `Yes (30s / deny)` | Exempt (`Server` role) |
 | **Max Tray Snooze & Countdown** | Max cumulative reboot snooze hours and forced countdown HUD timer | `8h / 300s` | `24h / Disabled` |
-| **Automated LAPS Rotation** | Rotation cadence, password length/mode, custom local admin username | `30d / Random` | `14d / High Entropy` |
-| **Step-Up MFA for Secrets** | Require RFC 6238 TOTP before revealing LAPS/OS Keys/BitLocker | `Enabled` | `Enabled` |
+| **Automated LAPS Rotation** | Rotation cadence, password length/mode, custom local admin username & built-in admin hardening | `30d / Random` | `14d / High Entropy` |
+| **Step-Up MFA for Secrets** | Require RFC 6238 TOTP before revealing secrets or saving weakening policy overrides | `Enabled` | `Enabled` |
 | **Event ID & Custom Field Alerts** | Trigger alerts on Windows Event Logs (`Log`, `EventID`, `Source`, `Level`) or custom field thresholds | Inherit | Security / Disk Event IDs |
 | **Direct SMTP & PSA Auto-Close** | High-priority direct email recipients + automatic PSA ticket resolve/close on recovery | Inherit | On-Call Direct Alert + Auto-Close |
 
-*   **Live Effective Policy Inspector (`GET /api/policies/effective/:deviceId`)**: Inspect the resolved inheritance chain for any endpoint directly inside **Policies**.
+*   **Live Effective Policy Inspector (`GET /api/policies/effective/:deviceId`)**: Inspects the resolved inheritance chain and simulated consent resolution for any endpoint directly inside **Policies**.
+
+<p align="center">
+  <img src="images/policies-icon-cropper.png" alt="Interactive Square EXE and Tray Icon Cropper Modal" width="78%" />
+</p>

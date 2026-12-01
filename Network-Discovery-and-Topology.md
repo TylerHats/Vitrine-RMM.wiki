@@ -1,6 +1,6 @@
-# Network Discovery, Per-Site Relays, Redfish OOB & Virtualization (`v3.0.0`)
+# Network Discovery, Per-Site Relays, Redfish OOB & Virtualization (`v3.1.0`)
 
-Vitrine RMM (`v3.0.0`) organizes infrastructure monitoring under modular capabilities (`network_topology` and `virtualization`, both enabled by default, plus opt-in `intel_amt`) powered by dedicated **Per-Site Primary & Fallback Relay Agents**.
+Vitrine RMM (`v3.1.0`) organizes infrastructure monitoring under modular capabilities (`network_topology` and `virtualization`, both enabled by default, plus opt-in `intel_amt`) powered by dedicated **Per-Site Primary & Fallback Relay Agents**.
 
 <p align="center">
   <img src="images/network-topology-relays.png" alt="Relay-Routed Network Appliances, Redfish OOB and L2 Topology" width="90%" />
@@ -37,6 +37,6 @@ Vitrine RMM (`v3.0.0`) organizes infrastructure monitoring under modular capabil
 ## 4. Opt-In Native Intel vPro / AMT Out-of-Band Engine (`intel_amt` Module — OFF by Default)
 
 *   **Strict Provisioning Guard**: Enabling the `intel_amt` module is blocked until explicit MPS FQDN/port, TLS certificate (`POST /api/amt/generate-cert`), and randomized per-device MEBx password vault policy (`POST /api/devices/:id/amt/provision-mebx`) are configured.
-*   **MS2-Free CIRA / WS-MAN / RFB KVMR & Serial-Over-LAN Engine (`backend/src/services/amt/`)**:
-    *   Runs a native TLS Intel APF/CIRA MPS listener (default port `4433`) and executes WS-MAN Digest power actions (`POST /api/devices/:id/amt/power`, including `boot_sol` `<UseSOL>true</UseSOL>`).
-    *   Negotiates full Intel AMT Redirection sessions (`0x10..0x14` Digest/Basic authentication using vaulted per-device MEBx passwords) across CIRA or TCP `:16994` to render a native in-browser **RFB 3.8/4.0 `<canvas>` KVMR framebuffer** (`/ws/amt-kvm/:deviceId`, `AmtKvmCanvas.tsx` supporting Raw, CopyRect, RRE, Hextile, DesktopSize, mouse/wheel, X11 keysyms & Ctrl+Alt+Del) alongside an interactive **`@xterm/xterm` Serial-Over-LAN (`SOL`) console** (`/ws/amt-sol/:deviceId`, `AmtSolTerminal.tsx` with Boot BIOS SOL, Serial Break, and Ctrl+Alt+Del).
+*   **Native CIRA / WS-MAN / RFB KVMR & Serial-Over-LAN Engine (`backend/src/services/amt/`)**:
+    *   Runs a native TLS Intel APF/CIRA MPS listener (default port `4433`) and executes WS-MAN Digest power actions (`POST /api/devices/:id/amt/power`, including `boot_sol` `<UseSOL>true</UseSOL>`, enforcing outbound SSRF checks on direct LAN connections).
+    *   Negotiates full Intel AMT Redirection sessions (`0x10..0x14` Digest/Basic authentication using vaulted per-device MEBx passwords) across CIRA or TCP `:16994` to render a low-overhead in-browser **RFB 3.8/4.0 `<canvas>` KVMR framebuffer** (`/ws/amt-kvm/:deviceId`, `AmtKvmCanvas.tsx` supporting Raw, CopyRect, RRE, Hextile, DesktopSize, mouse/wheel, X11 keysyms & Ctrl+Alt+Del) alongside an interactive **`@xterm/xterm` Serial-Over-LAN (`SOL`) console** (`/ws/amt-sol/:deviceId`, `AmtSolTerminal.tsx` with Boot BIOS SOL, Serial Break, and Ctrl+Alt+Del).

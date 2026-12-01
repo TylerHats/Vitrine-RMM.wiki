@@ -1,6 +1,6 @@
-# Installation & Setup Guide (`v3.0.0`)
+# Installation & Setup Guide (`v3.1.0`)
 
-This guide covers deploying **Vitrine RMM v3.0.0** cleanly on bare-metal Debian/Ubuntu (`systemd`) or via multi-architecture Docker Compose (`linux/amd64` & `linux/arm64`) — with **zero MeshCentral dependency**.
+This guide covers deploying **Vitrine RMM v3.1.0** cleanly on bare-metal Debian/Ubuntu (`systemd`) or via multi-architecture Docker Compose (`linux/amd64` & `linux/arm64`) — with **zero MeshCentral dependency**.
 
 ---
 
@@ -101,10 +101,14 @@ For full container environment variables, see [`DOCKER_README.md`](https://githu
        *   `GET /api/proxy-tls/download-probe` (5 MB unbuffered stream with `X-Accel-Buffering: no`)
        *   `GET /api/proxy-tls/timeout-probe?seconds=10` (plus optional `65s` deep probe detecting 60s `proxy_read_timeout`)
        *   Displays Pass/Warn/Fail cards with copyable remediation configs for **Nginx**, **Nginx Proxy Manager**, **Caddy**, **Traefik**, **Apache**, and **Cloudflare Tunnel**.
-   *   **Code Signing API & Setup Guide**: Point to an Authenticode signing service (`POST /sign` with `None`, `Bearer`, `X-API-Key`, or custom header, `30000ms` default timeout, optional self-signed TLS, `auto_resign_on_update`), run **Live Test Sign** (`POST /api/signing/test-sign`), and expand the inline Signing API Setup Guide for `osslsigncode`/`signtool` HTTP server snippets.
+   *   **Code Signing API, OEM Warranty APIs & Setup Guide**: Point to an Authenticode signing service (`POST /sign` with `None`, `Bearer`, `X-API-Key`, or custom header, `30000ms` default timeout, optional self-signed TLS, `auto_resign_on_update`), run **Live Test Sign** (`POST /api/signing/test-sign`), and configure encrypted **OEM Hardware Warranty Lookup APIs** (Dell TechDirect, Lenovo, HP) under **Settings -> SSO, PSA & SMTP**.
    *   **Global Admin Feature Modules (`Settings -> Feature Modules`)**: Enable/disable optional platform modules dynamically across the navigation, Device Detail tabs, Policies, Search, and backend APIs (disabled modules return `403` for non-admins):
        *   **Enabled by Default**: `virtualization` (`Hypervisors & Virtualization`), `network_topology` (`Network, L2 Topology & Out-of-Band Redfish`).
        *   **Disabled by Default (Opt-In)**: `backups` (`Endpoint Backup & Recovery`), `documentation` (`Runbooks & Knowledge Base`), `psa_ticketing` (`Built-In PSA Tickets & Time Tracking`), `guest_access` (`Guest & Vendor Access Portal`), `shadow_it` (`Shadow IT & Rogue Tool Detection`), `intel_amt` (`Intel vPro / AMT Out-of-Band Engine`).
+
+<p align="center">
+  <img src="images/settings-warranty-apis.png" alt="OEM Hardware Warranty Lookup APIs Configuration" width="90%" />
+</p>
 
 <p align="center">
   <img src="images/settings-overview.png" alt="Vitrine RMM Focused Settings" width="90%" />
@@ -128,9 +132,9 @@ For full container environment variables, see [`DOCKER_README.md`](https://githu
 
 ---
 
-## 5. Upgrading from `v2.8.x` to `v3.0.0` & Removed Features
+## 5. Upgrading to `v3.1.0` & Removed Features
 
-*   **Automatic Schema Migration (`v19`)**: Startup automatically upgrades SQLite WAL databases to Schema `v19` (export an encrypted `.vrmm-backup.gz` archive before upgrading).
+*   **Automatic Schema Migration (`v20`)**: Startup automatically upgrades SQLite WAL databases cleanly up to Schema `v20` (export an encrypted `.vrmm-backup.gz` archive before upgrading), adding encrypted OEM Warranty API settings, `remote_consent_requests` persistence, role/lock-screen consent bypass columns, `agent_token_hash` O(1) indexing, `itflow_allow_self_signed` strict TLS defaults, and tenant scoping on `software_packages` / `psa_tickets`.
 *   **Removed Active MDM Profile Management**: MDM profile creation, CRUD tabs, policy bindings, and `/api/mdm-profiles` endpoints have been removed. Passive read-only OS MDM enrollment inventory (`mdm_enrolled`, `mdm_provider`) remains preserved on devices.
 *   **Opt-In Module Defaults**: `documentation`, `psa_ticketing`, and `guest_access` now start **OFF** by default in **`Settings -> Feature Modules`** — re-enable any module used prior to upgrading.
 *   **Bare-Metal Runtime Tools**: Re-running `./install.sh` automatically installs missing `ffmpeg`, `openssl`, and `ca-certificates` packages (or install manually via `apt`/`dnf`) so `.webm` session recording and TLS cert generation function out of the box.

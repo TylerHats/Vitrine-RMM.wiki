@@ -1,6 +1,6 @@
-# Two-Way PSA, Bidirectional ITFlow, Global Search, QBR PDFs & REST API (`v3.0.0`)
+# Two-Way PSA, Bidirectional ITFlow, Global Search, QBR PDFs & REST API (`v3.1.0`)
 
-Vitrine RMM connects operational alerts, self-healing incidents, technician notes, billable time entries, and full endpoint hardware inventories cleanly with **ITFlow**, major PSA platforms (with automatic ticket resolution on recovery), **NinjaRMM-style Global Search**, and server-side **PDF Executive QBRs**.
+Vitrine RMM connects operational alerts, self-healing incidents, technician notes, billable time entries, and full endpoint hardware inventories cleanly with **ITFlow** (`itflow_allow_self_signed` strict TLS default `false`), major PSA platforms (with automatic ticket resolution on recovery), **NinjaRMM-style Global Search**, and server-side **PDF Executive QBRs**.
 
 ---
 
@@ -28,9 +28,9 @@ Vitrine RMM connects operational alerts, self-healing incidents, technician note
 
 ---
 
-## 4. Core REST & WebSocket API Reference (`v3.0.0`)
+## 4. Core REST & WebSocket API Reference (`v3.1.0`)
 
-Authenticate REST integrations using **Scoped API Keys (`Authorization: Bearer vrmm_live_...`)** bound to explicit tenant scopes and RBAC permissions (`audit:read`, `devices:read`, `scripts:run`, etc.). Browser cookie sessions also require `X-Vitrine-CSRF: 1` on mutating requests. *(Note: active `/api/mdm-profiles` routes were removed in `v3.0.0`.)*
+Authenticate REST integrations using **Scoped API Keys (`Authorization: Bearer vrmm_live_...`)** bound to explicit tenant scopes and RBAC permissions (`audit:read`, `devices:read`, `remote:connect`, `scripts:run`, etc.). Browser cookie sessions also enforce immediate **`authEpoch` revocation** across REST & WebSockets on logout and require `X-Vitrine-CSRF: 1` on mutating requests. *(Note: active `/api/mdm-profiles` routes were removed in `v3.0.0`.)*
 
 *   **Platform Modules, Search & Proxy Self-Tests**:
     *   `GET /api/modules`, `PUT /api/modules` (and `POST /api/modules`) — Read and update Global Admin Feature Modules.
@@ -40,8 +40,9 @@ Authenticate REST integrations using **Scoped API Keys (`Authorization: Bearer v
 *   **Audit Integrity & Scripts**:
     *   `GET /api/audit-logs/verify` — Verify HMAC-SHA256 hash chain across all audit records.
     *   `GET /api/scripts/:id/versions`, `POST /api/scripts/:id/rollback/:versionId`
-*   **Fleet, Telemetry, Patching, Files & Background Tools**:
-    *   `GET /api/devices`, `GET /api/devices/:id`, `POST /api/devices/query`, `GET /api/devices/filter-options`
+*   **Fleet, OEM Warranty, Telemetry, Patching, Files & Background Tools**:
+    *   `GET /api/devices?limit=500&offset=0`, `GET /api/devices/:id`, `POST /api/devices/query`, `GET /api/devices/filter-options`
+    *   `GET /api/devices/:id/warranty`, `POST /api/devices/:id/warranty/lookup`, `PUT /api/devices/:id/warranty` — Encrypted Dell/Lenovo/HP API verification, manual entry/override (`source`, `notes`), and honest `Unknown` fallback.
     *   `POST /api/devices/:id/telemetry/deep-scan`, `GET .../telemetry/extended`, `POST .../reveal-os-key`, `POST .../software/:softId/uninstall`, `POST .../defender/apply`
     *   `GET /api/devices/:id/oem-drivers/updates`, `POST .../oem-drivers/scan`, `POST .../oem-drivers/apply`
     *   `POST /api/patches/blacklist`, `POST /api/patches/:id/rollback`, `POST /api/patches/third-party-auto`
@@ -57,9 +58,10 @@ Authenticate REST integrations using **Scoped API Keys (`Authorization: Bearer v
     *   `GET /api/shadow-it`, `POST /api/shadow-it/scan`, `PUT /api/shadow-it/:id/status`, `POST /api/shadow-it/:id/remediate`
     *   `GET /api/migrations/providers`, `POST /api/migrations/:providerId/scan|deploy|verify|uninstall`
     *   `GET /api/amt/status`, `POST /api/amt/generate-cert`, `POST /api/devices/:id/amt/provision-mebx|reveal-mebx|power` *(actions include `boot_bios` & `boot_sol`)*
-*   **Remote Control, Ghost Sessions, Recordings & OTA**:
-    *   `POST /api/devices/:id/remote-session` (`mode: 'interactive' | 'view_only' | 'ghost' | 'amt_kvm' | 'amt_sol'`), `POST /api/remote-sessions/:sessionId/stop`
-    *   `POST /api/remote-sessions/:id/elevate`, `POST /api/devices/:id/remote-session/consent-bypass`, `POST /api/devices/:id/lock-screen`
+*   **Two-Way Consent, Remote Control, Ghost Sessions, Recordings & OTA**:
+    *   `GET /api/devices/:id/consent-status`, `POST /api/devices/:id/remote-consent/request`, `GET /api/devices/:id/remote-consent/:requestId`, `POST /api/agent/consent-response` — Server-enforced Two-Way Allow/Deny consent requests (`timeoutSec`, `timeoutAction`, lock/sign-in bypass, `consent_skip_roles`, Ghost Session exemption).
+    *   `POST /api/devices/:id/remote-session` (`mode: 'screen' | 'ghost' | 'amt_kvm' | 'amt_sol'`), `POST /api/remote-sessions/:sessionId/stop`
+    *   `POST /api/remote-sessions/:id/elevate`, `POST /api/devices/:id/lock-screen`
     *   `GET /api/agent/ota-manifest`, `GET /api/agent/ota-binary/:platform`, `POST /api/devices/:id/ota-update`
 *   **WebSockets**:
     *   `/ws/agent` — Native persistent WSS agent control plane (telemetry, `rpc_exec`, PTY multiplex, media stream, dynamic banners).

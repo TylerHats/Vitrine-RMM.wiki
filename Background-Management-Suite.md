@@ -1,4 +1,4 @@
-# Silent Background Management Suite & Mobile PWA (`v3.0.0`)
+# Silent Background Management Suite & Mobile PWA (`v3.1.0`)
 
 Vitrine RMM lets technicians troubleshoot and remediate endpoints silently in the background over native WSS (`/ws/agent`) with zero MeshCentral dependency and full feature parity across **Windows**, **Linux**, and **macOS**.
 
