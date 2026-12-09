@@ -1,15 +1,15 @@
-# Encrypted Backups, Self-Updater, Agent Rollouts & Maintenance (`v3.2.0`)
+# Encrypted Backups, Self-Updater, Agent Rollouts & Maintenance (`v3.3.0`)
 
-Vitrine RMM (`Schema v21`) provides AES-256-GCM control-plane snapshots (`VRMMENC1`), **modular Endpoint Restic Backups** (`backups` module), Step-Up MFA recovery key escrow, S3 offsite replication, a **Dual-Channel Self-Updater with Auto-Rollback Watchdogs**, and a **Hierarchical Agent Rollout & Protocol Compatibility Engine**.
+Vitrine RMM (`Schema v22`) provides **Streaming V3 AES-256-GCM control-plane snapshots (`VRMMENC2`, backward-compatible with `VRMMENC1`)**, **modular Endpoint Restic Backups** (`backups` module), Step-Up MFA recovery key escrow & Dual-Control restore gating, S3 offsite replication, a **Dual-Channel Self-Updater with Auto-Rollback Watchdogs**, and a **Hierarchical Agent Rollout & Protocol Compatibility Engine**.
 
 ---
 
-## 1. AES-256-GCM Encrypted Control-Plane Backups (`VRMMENC1`)
+## 1. Streaming V3 AES-256-GCM Control-Plane Backups (`VRMMENC2` + `VRMMENC1`)
 
-*   **Atomic Full-State Snapshots (`GET` / `POST /api/backups`, `GET /api/backups/:id/download`)**:
-    *   Uses SQLite hot online backup (`VACUUM INTO` staged inside isolated `data/tmp/` with `0700` permissions — compatible with Docker `read_only: true`) bundled cleanly with custom white-label logos (`branding/`) and vault key material into encrypted **`.vrmm-backup.gz`** (`VRMMENC1` header, Schema **`v21`**) archives under `data/backups/`.
-*   **Step-Up MFA Recovery Key Escrow & DR Key Precedence (`POST /api/backups/recovery-key`, `POST /api/backups/acknowledge-key`)**:
-    *   Vault/DR encryption supports **`VITRINE_MASTER_KEY_FILE`** (Docker Secrets/file path), **`VITRINE_MASTER_KEY`** / **`LAPS_MASTER_SECRET`** (with deterministic DR key derivation + legacy salt fallback), or auto-generated `0600` `.vault-key.json`. Super Admins can reveal or download an offline backup encryption recovery key after passing **RFC 6238 Step-Up MFA**. Restoring onto a fresh host (`POST /api/backups/upload`, `POST /api/backups/:id/restore`) validates the recovery key and automatically reloads the vault master key (`reloadVaultMasterKey()`) live without breaking encrypted secrets.
+*   **Streaming Chunked Snapshots (`GET` / `POST /api/backups`, `GET /api/backups/:id/download`)**:
+    *   Uses SQLite hot online backup (`VACUUM INTO` staged inside isolated `data/tmp/` with `0700` permissions — compatible with Docker `read_only: true`) streamed via USTAR tar + gzip + **`VRMMENC2` chunked 64 KiB AES-256-GCM AEAD** (with monotonic chunk indexing and final-flag truncation rejection) into encrypted **`.vrmm-backup.gz`** archives under `data/backups/`, avoiding large-buffer RAM/V8 string ceilings while retaining full read/restore compatibility with legacy `VRMMENC1` backups.
+*   **Step-Up MFA Recovery Key Escrow & Atomic Restore Ordering (`POST /api/backups/recovery-key`, `POST /api/backups/acknowledge-key`)**:
+    *   Vault/DR encryption supports **`VITRINE_MASTER_KEY_FILE`** (Docker Secrets/file path), **`VITRINE_MASTER_KEY`** / **`LAPS_MASTER_SECRET`** (with deterministic DR key derivation + legacy salt fallback), or auto-generated `0600` `.vault-key.json`. Super Admins can reveal or download an offline backup encryption recovery key after passing **RFC 6238 Step-Up MFA**. Restoring from file (`POST /api/backups/upload`, `POST /api/backups/:id/restore`, gated by Dual-Control when `backup_restore` rule is enabled) validates the passphrase, extracts & restores `.vault-key.json` **before** calling `reopenDatabase()` and `runDatabaseMigrations()`, and reloads live vault keys (`reloadVaultMasterKey()`) seamlessly.
 *   **Offsite S3 SigV4 Sync (`POST /api/backups/sync-offsite`, `GET /api/backups/offsite`, `POST /api/backups/offsite/pull`)**:
     *   Pushes encrypted `.vrmm-backup.gz` archives to AWS S3, Backblaze B2, Cloudflare R2, MinIO, or Wasabi using native AWS Signature Version 4.
 
@@ -28,14 +28,14 @@ Vitrine RMM (`Schema v21`) provides AES-256-GCM control-plane snapshots (`VRMMEN
 
 ---
 
-## 3. Dual-Channel System Self-Updater & Rollback Watchdog (`v3.2.0`)
+## 3. Dual-Channel System Self-Updater & Rollback Watchdog (`v3.3.0`)
 
 <p align="center">
   <img src="images/settings-updates-channels.png" alt="Vitrine RMM Dual-Channel Updater with Commit Parity and Auto-Rollback Watchdog" width="90%" />
 </p>
 
 *   **Stable vs. Alpha Channels with Commit Parity (`GET /api/updater/status`, `POST /api/updater/channel`)**:
-    *   **Stable Channel**: Tracks named GitHub Releases (`VITRINE_GITHUB_REPO`, e.g., `v3.2.0`) paired with numbered multi-arch Docker Hub tags (`tylerhats/vitrine-rmm:3.2.0`, `:latest`) and compares release tag commit hashes (`commitSha`) directly against `main`. When a Stable release points to the same commit as `main`, switching between Stable and Alpha accurately reports **Up to Date** with no false downgrade warning.
+    *   **Stable Channel**: Tracks named GitHub Releases (`VITRINE_GITHUB_REPO`, e.g., `v3.3.0`) paired with numbered multi-arch Docker Hub tags (`tylerhats/vitrine-rmm:3.3.0`, `:latest`) and compares release tag commit hashes (`commitSha`) directly against `main`. When a Stable release points to the same commit as `main`, switching between Stable and Alpha accurately reports **Up to Date** with no false downgrade warning.
     *   **Alpha Channel**: Tracks the latest commits on GitHub `main` (`pendingAlphaCommits`) for bare-metal rebuild testing, while guarding against unsafe Alpha -> Stable switches if an installed Alpha build introduces a newer database schema than the latest Stable release (`canSwitchAlphaToStable`).
 *   **Container vs. Bare-Metal Upgrade Execution (`POST /api/updater/execute`)**:
     *   In **Docker (`VITRINE_DOCKER=true`)**, creates a pre-upgrade encrypted `.vrmm-backup.gz` archive and presents exact `docker compose pull && docker compose up -d` commands.

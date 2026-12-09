@@ -1,4 +1,4 @@
-# Silent Background Management Suite & Mobile PWA (`v3.2.0`)
+# Silent Background Management Suite & Mobile PWA (`v3.3.0`)
 
 Vitrine RMM lets technicians troubleshoot and remediate endpoints silently in the background over native WSS (`/ws/agent`) with zero MeshCentral dependency and full feature parity across **Windows**, **Linux**, and **macOS**.
 
@@ -10,7 +10,7 @@ Vitrine RMM lets technicians troubleshoot and remediate endpoints silently in th
 
 ## 1. Multi-Tab Native ConPTY / POSIX PTY & Pop-Out Windows (`/ws/terminal`)
 
-*   **Parallel Multi-Tab Shell Bar (`MultiTabTerminalPanel`)**: Open multiple simultaneous shell tabs (`+ PowerShell`, `+ CMD`, `+ Bash`, `+ Zsh`) inside `BackgroundToolsModal`, toggling live between **`NT AUTHORITY\SYSTEM` / `root`** and **`Logged-In User`** context (`runAs=system|user`) over native Windows **ConPTY** (`CreatePseudoConsole`) and POSIX **`openpty()` / `forkpty()`** (`posix_pty.hpp`, including macOS Backstage PTY console).
+*   **Parallel Multi-Tab Shell Bar (`MultiTabTerminalPanel`)**: Open multiple simultaneous shell tabs (`+ PowerShell`, `+ CMD`, `+ Bash`, `+ Zsh`) inside `BackgroundToolsModal`, keeping live PTY sessions mounted across Background Tools tab switches and toggling cleanly between **`NT AUTHORITY\SYSTEM` / `root`** and **`Logged-In User`** context (`runAs=system|user` enforced via `CreateProcessAsUserW` on Windows and console-user sandboxed shells on POSIX) over native Windows **ConPTY** (`CreatePseudoConsole`) and POSIX **`openpty()` / `forkpty()`** (`posix_pty.hpp`).
 *   **Standalone Pop-Out Windows**: Pop out **Terminal** (`/popout/terminal/:deviceId`), **Interactive Remote Control** (`/popout/remote/:deviceId`), or **Ghost Session** (`/popout/ghost/:deviceId`) into independent browser windows for multi-monitor workflows.
 
 ---

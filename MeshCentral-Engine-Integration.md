@@ -1,6 +1,6 @@
-# Legacy MeshCentral 2 Transition Guide (`v3.2.0`)
+# Legacy MeshCentral 2 Transition Guide (`v3.3.0`)
 
-> **Notice:** In **Vitrine RMM v3.2.0**, MeshCentral 2 is **no longer required**. All agent transport, multi-tab PTY terminals, background management tools, interactive remote control, Two-Way Remote Consent, Ghost Sessions, and server-side WebM recordings run **100% natively** over Vitrine's built-in WSS control plane (`/ws/agent`, `/ws/media/:sessionId`, `/ws/terminal`).
+> **Notice:** In **Vitrine RMM v3.3.0**, MeshCentral 2 is **no longer required**. All agent transport, multi-tab PTY terminals, background management tools, interactive remote control, Two-Way Remote Consent, Ghost Sessions, and server-side WebM recordings run **100% natively** over Vitrine's built-in WSS control plane (`/ws/agent`, `/ws/media/:sessionId`, `/ws/terminal`).
 
 This page has moved to the primary agent and remote-control documentation:
 👉 **[Native WSS Agents, Remote Control, Ghost Sessions & Migrations](Native-WSS-Agents-and-Remote-Control)**

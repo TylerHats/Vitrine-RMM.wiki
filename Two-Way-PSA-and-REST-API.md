@@ -1,4 +1,4 @@
-# Two-Way PSA, Bidirectional ITFlow, Global Search, QBR PDFs & REST API (`v3.2.0`)
+# Two-Way PSA, Bidirectional ITFlow, Global Search, QBR PDFs & REST API (`v3.3.0`)
 
 Vitrine RMM connects operational alerts, self-healing incidents, technician notes, billable time entries, and full endpoint hardware inventories cleanly with **ITFlow** (`itflow_allow_self_signed` strict TLS default `false`), major PSA platforms (with automatic ticket resolution on recovery), **NinjaRMM-style Global Search**, and server-side **PDF Executive QBRs**.
 
@@ -16,7 +16,7 @@ Vitrine RMM connects operational alerts, self-healing incidents, technician note
 
 ## 2. NinjaRMM-Style Deep Global Search (`Ctrl+K` / `GET /api/search`)
 
-*   **Exact vs. Similar Matches + Matched Field Badges**: Searches endpoints across hostname, LAN/public IP, MAC, serial number, manufacturer, model, CPU, OS version/build, BIOS, device role, logged-in user, client/site, tags, notes, non-secret custom fields, and installed software (plus enabled module entities like Appliances, VMs, Tickets, and Docs).
+*   **FTS5-Accelerated Exact vs. Similar Matches + Matched Field Badges**: Uses standalone SQLite **FTS5 (`devices_fts` with `unicode61` tokenizer)** plus fuzzy LIKE+Levenshtein fallback to search endpoints across hostname, LAN/public IP, MAC, serial number, manufacturer, model, CPU, OS version/build, BIOS, device role, logged-in user, client/site, tags, notes, non-secret custom fields, and installed software (plus enabled module entities like Appliances, VMs, Tickets, and Docs).
 *   Groups hits into **Exact Matches** vs **Similar Matches** (prefix / substring / Levenshtein fuzzy) with explicit **Matched Field** pills (`Matched User: ...`, `Matched Serial: ...`, `Matched Software: ...`).
 
 ---
@@ -28,7 +28,7 @@ Vitrine RMM connects operational alerts, self-healing incidents, technician note
 
 ---
 
-## 4. Core REST & WebSocket API Reference (`v3.2.0`)
+## 4. Core REST & WebSocket API Reference (`v3.3.0`)
 
 Authenticate REST integrations using **Scoped API Keys (`Authorization: Bearer vrmm_live_...`)** bound to explicit tenant scopes and **22 granular RBAC permissions** (including `laps:reveal`, `remote:elevate`, `devices:manage`, `remote:unattended`, plus separate `alerts:read`/`alerts:triage` and `docs:read`/`docs:write`). Browser cookie sessions enforce immediate **`authEpoch` revocation** across REST & WebSockets (`sessionTokenHash`-bound ephemeral `?ticket=` grants — raw `?token=` parameters are rejected on `/ws/*` routes) and require `X-Vitrine-CSRF: 1` on mutating requests. *(Note: active `/api/mdm-profiles` routes remain removed; passive MDM fields are exposed read-only via `mdm_compliance_status` and `mdm_provider`.)*
 
@@ -37,8 +37,9 @@ Authenticate REST integrations using **Scoped API Keys (`Authorization: Bearer v
     *   `GET /api/search?q=...&tenantId=...` — Deep Exact/Similar Global Search with matched-field badges.
     *   `POST /api/proxy-tls/test`, `/upload-probe`, `GET /download-probe`, `/timeout-probe`, `WS /ws/proxy-selftest`
     *   `POST /api/signing/test-sign` — Live end-to-end Authenticode signing verification test.
-*   **Audit Integrity & Scripts**:
-    *   `GET /api/audit-logs/verify` — Verify HMAC-SHA256 hash chain across all audit records.
+*   **Audit Integrity, WORM SIEM, Dual-Control & Scripts**:
+    *   `GET /api/audit-logs/verify`, `POST /api/settings/siem/test`, `GET /api/audit/anchors`, `POST /api/audit/anchor-now` — Verify HMAC-SHA256 hash chain (`v2:`), test SIEM delivery (`json`/`cef`/`splunk_hec`), and inspect or create external audit chain anchors.
+    *   `GET /api/approvals/rules`, `PUT /api/approvals/rules`, `PUT /api/approvals/rules/:actionKey`, `GET/POST /api/approvals/requests`, `POST .../vote`, `POST .../cancel` — Configure Dual-Control workflows (`403` for non-Super-Admins/API keys, self-protecting `dual_control_config`, 3-layer anti-lockout) and approve/execute `202` queued high-risk actions.
     *   `GET /api/scripts/:id/versions`, `POST /api/scripts/:id/rollback/:versionId`
 *   **Fleet, OEM Warranty, Telemetry, Patching, Files & Background Tools**:
     *   `GET /api/devices?limit=500&offset=0`, `GET /api/devices/:id`, `POST /api/devices/query`, `GET /api/devices/filter-options`
