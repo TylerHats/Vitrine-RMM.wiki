@@ -1,4 +1,4 @@
-# Silent Background Management Suite & Mobile PWA (`v3.1.0`)
+# Silent Background Management Suite & Mobile PWA (`v3.2.0`)
 
 Vitrine RMM lets technicians troubleshoot and remediate endpoints silently in the background over native WSS (`/ws/agent`) with zero MeshCentral dependency and full feature parity across **Windows**, **Linux**, and **macOS**.
 
@@ -10,15 +10,17 @@ Vitrine RMM lets technicians troubleshoot and remediate endpoints silently in th
 
 ## 1. Multi-Tab Native ConPTY / POSIX PTY & Pop-Out Windows (`/ws/terminal`)
 
-*   **Parallel Multi-Tab Shell Bar (`MultiTabTerminalPanel`)**: Open multiple simultaneous shell tabs (`+ PowerShell`, `+ CMD`, `+ Bash`, `+ Zsh`) inside `BackgroundToolsModal`, toggling live between **`NT AUTHORITY\SYSTEM` / `root`** and **`Logged-In User`** context (`runAs=system|user`) over native Windows **ConPTY** (`CreatePseudoConsole`) and POSIX **`openpty()` / `forkpty()`**.
+*   **Parallel Multi-Tab Shell Bar (`MultiTabTerminalPanel`)**: Open multiple simultaneous shell tabs (`+ PowerShell`, `+ CMD`, `+ Bash`, `+ Zsh`) inside `BackgroundToolsModal`, toggling live between **`NT AUTHORITY\SYSTEM` / `root`** and **`Logged-In User`** context (`runAs=system|user`) over native Windows **ConPTY** (`CreatePseudoConsole`) and POSIX **`openpty()` / `forkpty()`** (`posix_pty.hpp`, including macOS Backstage PTY console).
 *   **Standalone Pop-Out Windows**: Pop out **Terminal** (`/popout/terminal/:deviceId`), **Interactive Remote Control** (`/popout/remote/:deviceId`), or **Ghost Session** (`/popout/ghost/:deviceId`) into independent browser windows for multi-monitor workflows.
 
 ---
 
-## 2. Reverse-Proxy-Safe 2 MiB Chunked File Transfers & ACL Editor
+## 2. Fast Reliable Binary File Transfers (`VFT1`, up to 2 GiB) & ACL Editor
 
-*   **Chunked Streaming (`POST /api/devices/:id/files/chunked-upload/init`, `/chunk`, `/finalize`, `GET .../chunked-download`)**: Transfers files up to **50 MiB** via raw 2 MiB binary chunks with `SHA-256` integrity checks, live progress & MB/s readout, and unbuffered streaming (`X-Accel-Buffering: no`) so large transfers pass cleanly through Nginx, Caddy, Traefik, and Cloudflare Tunnel without hitting HTTP `413` limits.
-*   **Full File Operations & ACL Editor (`GET`/`POST /api/devices/:id/files/permissions`)**: Create folders, rename, move, copy, delete, zip/unzip, execute remote binaries, and inspect/modify NTFS `icacls` or POSIX `chmod`/`chown` permissions.
+*   **Lazy `2 MiB` Chunked Browser Staging (up to `2 GiB`)**: Uses `file.slice()` **2 MiB** chunks (`POST /api/devices/:id/files/chunked-upload/init`, `/chunk`, `/finalize`, `GET .../chunked-upload/status`) with incremental **SHA-256** verification, per-chunk retries, resume & cancel (`AbortController`), and live Stage-1 (browser->server) + Stage-2 (server->endpoint `assembling` / `pushing` progress via `GET /api/devices/:id/files/transfer-status/:uploadId`) so large transfers pass cleanly through Nginx, Caddy, Traefik, and Cloudflare Tunnel without hitting HTTP `413` limits.
+*   **WebSocket Binary `VFT1` Streaming Protocol (`socketHub.ts`)**: Streams file data between the Vitrine server and endpoint agents over `/ws/agent` using binary **`VFT1` frames** (`256 KiB` default chunks with credit-based flow control `ft_open_write`/`ft_ack`/`ft_credit`/`ft_finish`/`ft_complete` and `ft_open_read`/`ft_meta`/`ft_credit`), incremental SHA-256 verification, native **`fs_list` / `fs_op`** JSON operations bypassing shell-stdout size caps, and **dedicated Windows & POSIX worker threads** so multi-gigabyte file transfers never block agent heartbeats, `rpc_exec`, or interactive PTY shells.
+*   **Authenticated HTTP `Range` Streaming Downloads (`GET /api/devices/:id/files/chunked-download`)**: Supports byte-range requests (`Accept-Ranges: bytes`, `206 Partial Content`, `416` validation) and unbuffered streaming (`Cache-Control: no-transform`, `X-Accel-Buffering: no`) directly from endpoint `VFT1` streams.
+*   **Full File Operations & ACL Editor (`GET`/`POST /api/devices/:id/files/permissions`)**: Create folders, rename, move, copy, delete, zip/unzip, execute remote binaries, and inspect/modify NTFS `icacls` or POSIX `chmod`/`chown` permissions (with symlink/`O_NOFOLLOW` & reparse-point safety).
 
 ---
 

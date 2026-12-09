@@ -1,6 +1,6 @@
-# Network Discovery, Per-Site Relays, Redfish OOB & Virtualization (`v3.1.0`)
+# Network Discovery, Per-Site Relays, Redfish OOB & Virtualization (`v3.2.0`)
 
-Vitrine RMM (`v3.1.0`) organizes infrastructure monitoring under modular capabilities (`network_topology` and `virtualization`, both enabled by default, plus opt-in `intel_amt`) powered by dedicated **Per-Site Primary & Fallback Relay Agents**.
+Vitrine RMM (`v3.2.0`) organizes infrastructure monitoring under modular capabilities (`network_topology` and `virtualization`, both enabled by default, plus opt-in `intel_amt`) powered by dedicated **Per-Site Primary & Fallback Relay Agents**.
 
 <p align="center">
   <img src="images/network-topology-relays.png" alt="Relay-Routed Network Appliances, Redfish OOB and L2 Topology" width="90%" />
@@ -29,7 +29,7 @@ Vitrine RMM (`v3.1.0`) organizes infrastructure monitoring under modular capabil
 
 ## 3. Complete Virtualization Monitoring (`virtualization` Module)
 
-*   **Zero-Placeholder Hypervisor Orchestration (`GET`/`POST`/`PUT /api/virtualization/hosts`)**:
+*   **Zero-Placeholder Hypervisor Orchestration (`GET`/`POST /api/virtualization/hosts`, `PUT /api/virtualization/hosts/:id`)**:
     *   Monitor **Proxmox VE**, **VMware vSphere / ESXi**, and **Microsoft Hyper-V** hosts either directly from the server or via a **Per-Site Relay Agent**, tracking cluster CPU/RAM pools, guest VM states, and aged/orphaned snapshots, and dispatching live VM `start`, `stop`, `reboot`, and `snapshot` actions.
 
 ---

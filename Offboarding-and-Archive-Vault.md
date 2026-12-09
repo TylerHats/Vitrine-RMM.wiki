@@ -1,4 +1,4 @@
-# Offboarding Lifecycle, Relay Protection Guard & Data Archive Vault (`v3.1.0`)
+# Offboarding Lifecycle, Relay Protection Guard & Data Archive Vault (`v3.2.0`)
 
 Vitrine RMM separates active operational endpoints from offboarded devices and departing clients so critical recovery secrets (**BitLocker/FileVault/LUKS keys**, **OS Product Keys**, **LAPS passwords**, **audit logs**, and **hardware history**) are never lost during offboarding — while protecting site infrastructure from accidental relay removal.
 
@@ -6,7 +6,7 @@ Vitrine RMM separates active operational endpoints from offboarded devices and d
 
 ## 1. Per-Site Relay Offboarding Protection Guard (`409 Conflict`)
 
-*   **Strict Relay Guard**: Before offboarding, archiving, or deleting an endpoint (`POST /api/devices/:id/offboard`, `POST /api/devices/:id/archive`, `DELETE /api/devices/:id`), Vitrine checks whether the endpoint is currently assigned as the **Primary** or **Fallback Relay Agent** (`GET /api/devices/:id/relay-assignments`) for any Client Tenant or Site.
+*   **Strict Relay Guard**: Before offboarding, archiving, or purging an endpoint (`POST /api/devices/:id/offboard`, `POST /api/devices/:id/force-archive`, `DELETE /api/devices/:id/archive-purge`), Vitrine checks whether the endpoint is currently assigned as the **Primary** or **Fallback Relay Agent** (`GET /api/devices/:id/relay-assignments`) for any Client Tenant or Site.
 *   **Actionable Block Modal**: If active relay bindings exist, the backend refuses teardown with **`409 Conflict`** and the Web UI opens an explicit warning modal naming every dependent Client/Site that must be reassigned before offboarding can proceed.
 
 ---

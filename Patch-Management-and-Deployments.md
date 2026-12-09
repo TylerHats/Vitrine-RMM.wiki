@@ -1,6 +1,6 @@
-# Patch Management, OEM Warranty/Drivers, Telemetry & Shadow IT (`v3.1.0`)
+# Patch Management, OEM Warranty/Drivers, Telemetry & Shadow IT (`v3.2.0`)
 
-Vitrine RMM (`v3.1.0`) expands endpoint visibility with encrypted OEM Hardware Warranty APIs + Manual Overrides, deep telemetry scans, encrypted OS Product Key escrow, real NVMe/SATA SMART health, cross-OS package managers with 1-click silent uninstall, Defender + 3rd-party AV/EDR status, and modular Shadow IT discovery.
+Vitrine RMM (`v3.2.0`) expands endpoint visibility with encrypted OEM Hardware Warranty APIs + Manual Overrides, deep telemetry scans, encrypted OS Product Key escrow, real NVMe/SATA SMART health, cross-OS package managers with 1-click silent uninstall, Defender + 3rd-party AV/EDR status, and modular Shadow IT discovery.
 
 <p align="center">
   <img src="images/device-detail-warranty.png" alt="Device Detail OEM Hardware Warranty and Manual Override Card" width="90%" />
@@ -8,7 +8,7 @@ Vitrine RMM (`v3.1.0`) expands endpoint visibility with encrypted OEM Hardware W
 
 ---
 
-## 0. OEM Hardware Warranty Lookup APIs, Manual Override & `Unknown` Fallback (`v3.1.0`)
+## 0. OEM Hardware Warranty Lookup APIs, Manual Override & `Unknown` Fallback (`v3.2.0`)
 
 *   **Admin API Credentials (`Settings -> SSO, PSA & SMTP`)**: Store AES-256-GCM encrypted credentials for **Dell TechDirect** (`Client ID + Secret`), **Lenovo Support** (`API Key`), and **HP Warranty** (`API Key + Secret`) with live `Configured` / `Not Configured` status pills.
 *   **On-Demand Lookup (`POST /api/devices/:id/warranty/lookup`)**: Queries matching vendor APIs cleanly (preserving existing manual overrides when unconfigured or unmatched).

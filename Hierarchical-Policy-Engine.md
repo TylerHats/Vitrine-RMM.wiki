@@ -1,6 +1,6 @@
-# Hierarchical Policy Engine, Two-Way Consent & Visual Designers (`v3.1.0`)
+# Hierarchical Policy Engine, Live Tray Push & Two-Way Consent (`v3.2.0`)
 
-Vitrine RMM features a 4-tier cascading policy engine (plus a dedicated QuickSupport On-Demand profile) designed to balance MSP-wide standards with granular client, branch, and server role overrides. Note: Active MDM profile management remains removed while preserving passive read-only OS MDM enrollment inventory (`mdm_enrolled`, `mdm_provider`).
+Vitrine RMM features a 4-tier cascading policy engine (plus a dedicated QuickSupport On-Demand profile) designed to balance MSP-wide standards with granular client, branch, and server role overrides. Note: Active MDM profile management remains removed while preserving passive read-only OS MDM enrollment inventory (`mdm_compliance_status`, `mdm_provider`).
 
 <p align="center">
   <img src="images/policies-consent-settings.png" alt="Server-Enforced Two-Way Remote Consent Policy Controls" width="84%" />
@@ -26,9 +26,14 @@ Vitrine RMM features a 4-tier cascading policy engine (plus a dedicated QuickSup
   └─ Governs /remote branding, square EXE/tray icon, elevation & session consent defaults
 ```
 
-### Visual Tray Menu Editor, Theme Tracking & Square Icon Cropper
-*   **Interactive Visual Tray Preview (`PoliciesView`)**: Configure `tray_brand_name`, `tray_theme` (`auto` OS tracking, `light`, or `dark`), accent color, custom menu item labels/order/actions, and preview the live tray popup side-by-side in Light and Dark themes before syncing to Windows (`vitrine-tray.exe`), Linux GTK3 tray, and macOS `VitrineHelper`.
-*   **Square Icon Cropper (`IconCropModal`)**: Upload and crop PNG, JPEG, WebP, or ICO branding cleanly into multi-DPI Windows executable icons (`16px / 32px / 48px / 64px`) and Linux/macOS tray icons.
+### Live WSS Post-Install Tray Menu Editor, Icon Override & Square Cropper
+
+<p align="center">
+  <img src="images/policies-tray-editor.png" alt="Live Companion Agent Tray Branding, Icon Override & Interactive Popup Menu Editor" width="84%" />
+</p>
+
+*   **Live Post-Install Push Over WSS (`PoliciesView` -> `POST /api/policies/:id/tray-icon` & `PUT /api/policies/:id`)**: Saving any policy change or uploading a custom icon automatically pushes the updated icon PNG, brand label, tooltip, theme mode (`inherit`/`dark`/`light`/`system`, mapped to `theme_mode` / `tray_theme_mode` / `ThemeMode` where explicit `dark` or `light` admin policies always override local OS preference), support URL, and canonical popup menu items (`message_support`, `open_url`, `endpoint_status`, `copy_hostname_ip`, `custom_info`, `separator`) immediately to all connected online endpoints via WebSockets (`tray_config_push`) across Windows Win32 (`vitrine-tray.exe`, honoring `AppsUseLightTheme` / `SystemUsesLightTheme` + `uxtheme.dll` + dark `COMBOBOX`), Linux GNOME & KDE Plasma (`vitrine-tray.py` via Gio D-Bus XDG Portal + `kdeglobals`), and macOS (`VitrineHelper` `NSApp.appearance` + dynamic AppKit materials).
+*   **Square Icon Cropper (`IconCropModal`)**: Upload and crop PNG, JPEG, WebP, or ICO branding cleanly into multi-DPI Windows executable icons (`16px / 32px / 48px`) and Linux/macOS tray icons.
 *   **Cross-Platform Device Role Lock**: Auto-detects chassis, DMI, battery, and server roles while letting technicians manually lock an endpoint's role in **Device Detail**.
 
 ---
@@ -46,9 +51,9 @@ Vitrine RMM features a 4-tier cascading policy engine (plus a dedicated QuickSup
 
 ---
 
-## 3. Server-Enforced Two-Way Remote Consent (`v3.1.0`)
+## 3. Server-Enforced Two-Way Remote Consent (`v3.2.0`)
 
-Interactive Remote Desktop connections (`POST /api/devices/:id/remote-session`) enforce user privacy consent directly on the Vitrine control plane via `/api/devices/:id/consent-status`, `/api/devices/:id/remote-consent/request`, `/api/agent/consent-response`, and WSS/task-queue signaling:
+Interactive Remote Desktop connections (`POST /api/devices/:id/remote-session`) enforce single-use (`consumed_at`, `consumed_by`) user privacy consent directly on the Vitrine control plane via `/api/devices/:id/consent-status`, `/api/devices/:id/remote-consent/request`, `/api/agent/consent-response`, and WSS/task-queue signaling:
 
 | Control | Policy Field | Default Global | Behavior |
 | :--- | :--- | :--- | :--- |

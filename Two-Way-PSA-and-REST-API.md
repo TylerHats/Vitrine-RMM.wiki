@@ -1,4 +1,4 @@
-# Two-Way PSA, Bidirectional ITFlow, Global Search, QBR PDFs & REST API (`v3.1.0`)
+# Two-Way PSA, Bidirectional ITFlow, Global Search, QBR PDFs & REST API (`v3.2.0`)
 
 Vitrine RMM connects operational alerts, self-healing incidents, technician notes, billable time entries, and full endpoint hardware inventories cleanly with **ITFlow** (`itflow_allow_self_signed` strict TLS default `false`), major PSA platforms (with automatic ticket resolution on recovery), **NinjaRMM-style Global Search**, and server-side **PDF Executive QBRs**.
 
@@ -28,9 +28,9 @@ Vitrine RMM connects operational alerts, self-healing incidents, technician note
 
 ---
 
-## 4. Core REST & WebSocket API Reference (`v3.1.0`)
+## 4. Core REST & WebSocket API Reference (`v3.2.0`)
 
-Authenticate REST integrations using **Scoped API Keys (`Authorization: Bearer vrmm_live_...`)** bound to explicit tenant scopes and RBAC permissions (`audit:read`, `devices:read`, `remote:connect`, `scripts:run`, etc.). Browser cookie sessions also enforce immediate **`authEpoch` revocation** across REST & WebSockets on logout and require `X-Vitrine-CSRF: 1` on mutating requests. *(Note: active `/api/mdm-profiles` routes were removed in `v3.0.0`.)*
+Authenticate REST integrations using **Scoped API Keys (`Authorization: Bearer vrmm_live_...`)** bound to explicit tenant scopes and **22 granular RBAC permissions** (including `laps:reveal`, `remote:elevate`, `devices:manage`, `remote:unattended`, plus separate `alerts:read`/`alerts:triage` and `docs:read`/`docs:write`). Browser cookie sessions enforce immediate **`authEpoch` revocation** across REST & WebSockets (`sessionTokenHash`-bound ephemeral `?ticket=` grants — raw `?token=` parameters are rejected on `/ws/*` routes) and require `X-Vitrine-CSRF: 1` on mutating requests. *(Note: active `/api/mdm-profiles` routes remain removed; passive MDM fields are exposed read-only via `mdm_compliance_status` and `mdm_provider`.)*
 
 *   **Platform Modules, Search & Proxy Self-Tests**:
     *   `GET /api/modules`, `PUT /api/modules` (and `POST /api/modules`) — Read and update Global Admin Feature Modules.
@@ -49,7 +49,7 @@ Authenticate REST integrations using **Scoped API Keys (`Authorization: Bearer v
     *   `GET /api/devices/:id/processes-tree`, `POST .../processes/:pid/kill-tree`, `POST .../services/:name/startup-type`
     *   `POST /api/devices/:id/registry/search`, `POST .../value-full`, `DELETE .../key`, `GET .../os-config`
     *   `POST /api/devices/:id/tasks/create`, `PUT .../tasks/update`, `DELETE .../tasks/:name`, `GET`/`POST`/`DELETE /api/devices/:id/startup-items`
-    *   `POST /api/devices/:id/files/chunked-upload/init|chunk|finalize`, `GET .../files/chunked-download`, `GET`/`POST .../files/permissions`
+    *   `POST /api/devices/:id/files/chunked-upload/init|chunk|finalize`, `GET .../files/chunked-upload/status`, `GET .../files/transfer-status/:uploadId`, `GET .../files/chunked-download` *(authenticated HTTP `Range` streaming, up to `2 GiB` via `2 MiB` browser chunks & `256 KiB` `VFT1` WSS frames)*, `GET`/`POST .../files/permissions`
     *   `POST /api/devices/:id/send-notice`, `GET /api/devices/:id/banner-acks`, `POST /api/agent/banner-ack`, `POST /api/agent/filevault-escrow`
 *   **Relays, L2 Topology, Redfish, Backups, Shadow IT, Migrations & AMT**:
     *   `GET /api/relays`, `PUT /api/relays/tenant/:tenantId`, `PUT /api/relays/site/:siteId`, `GET /api/devices/:id/relay-assignments`
@@ -59,13 +59,15 @@ Authenticate REST integrations using **Scoped API Keys (`Authorization: Bearer v
     *   `GET /api/migrations/providers`, `POST /api/migrations/:providerId/scan|deploy|verify|uninstall`
     *   `GET /api/amt/status`, `POST /api/amt/generate-cert`, `POST /api/devices/:id/amt/provision-mebx|reveal-mebx|power` *(actions include `boot_bios` & `boot_sol`)*
 *   **Two-Way Consent, Remote Control, Ghost Sessions, Recordings & OTA**:
-    *   `GET /api/devices/:id/consent-status`, `POST /api/devices/:id/remote-consent/request`, `GET /api/devices/:id/remote-consent/:requestId`, `POST /api/agent/consent-response` — Server-enforced Two-Way Allow/Deny consent requests (`timeoutSec`, `timeoutAction`, lock/sign-in bypass, `consent_skip_roles`, Ghost Session exemption).
-    *   `POST /api/devices/:id/remote-session` (`mode: 'screen' | 'ghost' | 'amt_kvm' | 'amt_sol'`), `POST /api/remote-sessions/:sessionId/stop`
+    *   `GET /api/devices/:id/consent-status`, `POST /api/devices/:id/remote-consent/request`, `GET /api/devices/:id/remote-consent/:requestId`, `POST /api/agent/consent-response` — Server-enforced single-use (`consumed_at`/`consumed_by`) Two-Way Allow/Deny consent requests (`timeoutSec`, `timeoutAction`, lock/sign-in bypass, `consent_skip_roles`, Ghost Session exemption).
+    *   `POST /api/devices/:id/remote-session` (`mode: 'interactive' | 'view_only' | 'ghost' | 'amt_kvm' | 'amt_sol'`), `POST /api/remote-sessions/:sessionId/recording` (`action: 'start' | 'pause' | 'resume' | 'stop'`), `POST /api/remote-sessions/:sessionId/stop`
     *   `POST /api/remote-sessions/:id/elevate`, `POST /api/devices/:id/lock-screen`
+    *   `GET /api/updater/status`, `POST /api/updater/channel`, `POST /api/updater/execute`, `POST /api/updater/rollback`, `POST /api/updater/resign-agents`
+    *   `GET /api/updater/agent-policies`, `PUT /api/updater/agent-policies`, `DELETE /api/updater/agent-policies/:id`, `GET /api/updater/agent-fleet`, `POST /api/updater/push-agents`
     *   `GET /api/agent/ota-manifest`, `GET /api/agent/ota-binary/:platform`, `POST /api/devices/:id/ota-update`
 *   **WebSockets**:
-    *   `/ws/agent` — Native persistent WSS agent control plane (telemetry, `rpc_exec`, PTY multiplex, media stream, dynamic banners).
-    *   `/ws/media/:sessionId` — Binary video frame (`VMF1`) + input/control relay with server-side `ffmpeg` VP8 `.webm` recording.
+    *   `/ws/agent` — Native persistent WSS agent control plane (telemetry, `rpc_exec`, `fs_list`/`fs_op`, binary `VFT1` `256 KiB` file transfers, PTY multiplex, `VMF1` media stream, dynamic banners).
+    *   `/ws/media/:sessionId` — Binary video frame (`VMF1`) + input/control (`set_quality`, `select_monitor`, `media_clipboard`, `text_input`, `start_recording`/`pause_recording`/`resume_recording`/`stop_recording`) relay with resolution-safe server-side `ffmpeg` VP8 `.webm` recording (`?ticket=` or HttpOnly cookie auth).
     *   `/ws/terminal` — Multi-tab ConPTY / `forkpty` interactive shells (`{ type: 'data', data }`).
     *   `/ws/telemetry` — Real-time Web UI CPU, RAM, and Network telemetry streams.
     *   `/ws/proxy-selftest` — Live reverse proxy WebSocket upgrade, ping/pong, and binary echo probe.
