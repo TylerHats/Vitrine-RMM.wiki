@@ -37,7 +37,7 @@ chmod +x install.sh
 2. Installs dependencies cleanly across `frontend/` and `backend/` (`npm ci`).
 3. Builds the React 18 frontend (`frontend/dist`) and TypeScript backend + 5 native Windows UCRT PE templates (`backend/dist/windows-agents/*.exe`) + 4 Linux x86_64/ARM64 C++17 native agents (`backend/dist/posix-agents/`).
 4. Creates/assigns a dedicated locked `vitrine` system user (`VITRINE_SERVICE_USER`), locks `./data` subdirectories (`backups/`, `packages/`, `signed-agents/`, `signing-staging/`, `recordings/`, `macos-cache/`, `tmp/`) down with `chmod 700` while preserving `.env` (`0600`) secrets across upgrades.
-5. Safely installs and starts a non-root sandboxed `/etc/systemd/system/vitrine-rmm.service` (`ProtectSystem=strict`, `ReadWritePaths=<data> <branding>`, `NoNewPrivileges=true`, `PrivateTmp=true`, `ProtectKernelTunables=true`, `ProtectKernelModules=true`, `ProtectControlGroups=true`, `RestrictNamespaces=true`, `RestrictSUIDSGID=true`, `LockPersonality=true`, `UMask=0077`, and **`VITRINE_DISABLE_GIT_SELF_PULL=true`** by default so in-app `git pull` stays disabled on read-only service deployments — upgrade via `./install.sh` or override explicitly with `VITRINE_ENABLE_GIT_SELF_PULL=true`) without interfering with any neighboring MeshCentral 2 installation. Supported flags: `--systemd`, `--no-systemd`, `--non-interactive`.
+5. Safely installs and starts a non-root sandboxed `/etc/systemd/system/vitrine-rmm.service` (`ProtectSystem=strict`, `ReadWritePaths=<data> <branding>`, `NoNewPrivileges=true`, `PrivateTmp=true`, `ProtectKernelTunables=true`, `ProtectKernelModules=true`, `ProtectControlGroups=true`, `RestrictNamespaces=true`, `RestrictSUIDSGID=true`, `LockPersonality=true`, `UMask=0077`, and **`VITRINE_DISABLE_GIT_SELF_PULL=true`** by default so in-app `git pull` stays disabled on read-only service deployments — upgrade via `./install.sh` or override explicitly with `VITRINE_ENABLE_GIT_SELF_PULL=true`) without interfering with any neighboring MeshCentral 2 installation. Also installs `/usr/local/bin/vitrine-setup-code` (`show` / `regenerate`) for viewing or rotating the first-run setup code. Supported flags: `--systemd`, `--no-systemd`, `--non-interactive`.
 
 ### Managing `vitrine-rmm.service`
 ```bash
@@ -102,7 +102,7 @@ For full container environment variables, see [`DOCKER_README.md`](https://githu
 
 ## 4. First-Run Super Admin Bootstrap, MeshCentral-Free OOBE & Feature Modules
 
-1. **Create Initial MSP Super Admin & Verify TOTP**: Fresh databases contain zero default/demo credentials. Enroll an RFC 6238 authenticator app, record your **8 single-use emergency recovery codes**, and verify a live 6-digit code before entering the Setup Wizard.
+1. **Create Initial MSP Super Admin & Verify TOTP (`vitrine-setup-code` / `VITRINE_SETUP_CODE`)**: Fresh databases contain zero default/demo credentials and require the one-time setup code shown in `install.sh`'s summary or container logs (`docker logs vitrine-rmm`). Show or rotate it anytime via `sudo vitrine-setup-code show|regenerate` (bare metal) or `docker exec vitrine-rmm vitrine-setup-code show|regenerate` (Docker), or pin it for unattended automation via `VITRINE_SETUP_CODE`. Then enroll an RFC 6238 authenticator app, record your **8 single-use emergency recovery codes**, and verify a live 6-digit code before entering the Setup Wizard.
 2. **MeshCentral-Free Setup Wizard (`OnboardingWizardModal`)**:
    *   **Branding, Theme Defaults & QuickSupport Portal**: Configure your brand name, crop a square logo/icon with `IconCropModal`, choose adaptive Web & Endpoint Tray theme defaults (`theme_mode` / `tray_theme_mode`: `system`, `dark`, or `light`), and customize `/remote` QuickSupport portal branding.
    *   **Live Reverse Proxy Self-Test Suite**: Run automated browser-driven tests directly from OOBE or Settings:
@@ -160,11 +160,11 @@ For full container environment variables, see [`DOCKER_README.md`](https://githu
 ./uninstall.sh
 
 # Non-interactive automated examples:
-./uninstall.sh --non-interactive --export-backup ~/vitrine-final.vrmm-backup.gz --keep-backups --keep-env
+./uninstall.sh --non-interactive --export-backup ~/vitrine-final-backup.tar.gz --keep-backups --keep-env
 ./uninstall.sh --non-interactive --purge-all-data --remove-agents --remove-dir
 ```
 
-`uninstall.sh` cleanly stops and removes `vitrine-rmm.service` (without touching any external MeshCentral 2 service or directory), supports exporting a final `0600` unencrypted snapshot (`--export-backup`), queues pre-shutdown `self_uninstall` tasks for up to 15s when `--remove-agents` is passed, rejects mutually exclusive flag combinations (`--purge-all-data` + `--keep-*`), and provides granular CLI retention flags including **`--keep-vault`**.
+`uninstall.sh` cleanly stops and removes `vitrine-rmm.service` and `/usr/local/bin/vitrine-setup-code` (without touching any external MeshCentral 2 service or directory), supports exporting a final `0600` **unencrypted `.tar.gz`** snapshot (`--export-backup`), queues pre-shutdown `self_uninstall` tasks (waiting up to `65s` depending on policy telemetry interval) when `--remove-agents` is passed, rejects mutually exclusive flag combinations (`--purge-all-data` + `--keep-*`), and provides granular CLI retention flags including **`--keep-vault`**.
 *   `--keep-db` *(keep `data/vitrine.db*`)*
 *   `--keep-vault` *(keep `data/.vault-key.json`)*
 *   `--keep-backups` *(keep `data/backups/`)*

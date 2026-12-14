@@ -39,12 +39,12 @@ Authenticate REST integrations using **Scoped API Keys (`Authorization: Bearer v
     *   `POST /api/signing/test-sign` — Live end-to-end Authenticode signing verification test.
 *   **Audit Integrity, WORM SIEM, Dual-Control & Scripts**:
     *   `GET /api/audit-logs/verify`, `POST /api/settings/siem/test`, `GET /api/audit/anchors`, `POST /api/audit/anchor-now` — Verify HMAC-SHA256 hash chain (`v2:`), test SIEM delivery (`json`/`cef`/`splunk_hec`), and inspect or create external audit chain anchors.
-    *   `GET /api/approvals/rules`, `PUT /api/approvals/rules`, `PUT /api/approvals/rules/:actionKey`, `GET/POST /api/approvals/requests`, `POST .../vote`, `POST .../cancel` — Configure Dual-Control workflows (`403` for non-Super-Admins/API keys, self-protecting `dual_control_config`, 3-layer anti-lockout) and approve/execute `202` queued high-risk actions.
+    *   `GET /api/approvals/rules`, `PUT /api/approvals/rules/:actionKey`, `POST /api/approvals/rules/bulk`, `GET /api/approvals/requests`, `GET /api/approvals/requests/:id`, `POST .../vote`, `POST .../cancel` — Configure Dual-Control workflows (`403` for non-Super-Admins/API keys, self-protecting `dual_control_config`, 3-layer anti-lockout) and approve/execute `202` queued high-risk actions.
     *   `GET /api/scripts/:id/versions`, `POST /api/scripts/:id/rollback/:versionId`
 *   **Fleet, OEM Warranty, Telemetry, Patching, Files & Background Tools**:
     *   `GET /api/devices?limit=500&offset=0`, `GET /api/devices/:id`, `POST /api/devices/query`, `GET /api/devices/filter-options`
     *   `GET /api/devices/:id/warranty`, `POST /api/devices/:id/warranty/lookup`, `PUT /api/devices/:id/warranty` — Encrypted Dell/Lenovo/HP API verification, manual entry/override (`source`, `notes`), and honest `Unknown` fallback.
-    *   `POST /api/devices/:id/telemetry/deep-scan`, `GET .../telemetry/extended`, `POST .../reveal-os-key`, `POST .../software/:softId/uninstall`, `POST .../defender/apply`
+    *   `POST /api/devices/:id/telemetry/deep-scan`, `GET .../telemetry/extended`, `POST .../reveal-os-key`, `POST .../software/:softId/uninstall`, `POST .../software/cve-check`, `GET .../software/cve-status`, `GET`/`PUT /api/settings/vulnerability-checks`, `POST .../defender/apply`
     *   `GET /api/devices/:id/oem-drivers/updates`, `POST .../oem-drivers/scan`, `POST .../oem-drivers/apply`
     *   `POST /api/patches/blacklist`, `POST /api/patches/:id/rollback`, `POST /api/patches/third-party-auto`
     *   `GET /api/devices/:id/processes-tree`, `POST .../processes/:pid/kill-tree`, `POST .../services/:name/startup-type`
