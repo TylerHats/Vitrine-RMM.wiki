@@ -1,6 +1,6 @@
-# Network Discovery, Per-Site Relays, Redfish OOB & Virtualization (`v3.4.0`)
+# Network Discovery, Per-Site Relays, Redfish OOB & Virtualization (`v3.4.1`)
 
-Vitrine RMM (`v3.4.0`) organizes infrastructure monitoring under modular capabilities (`network_topology` and `virtualization`, both enabled by default, plus opt-in `intel_amt`) powered by dedicated **Per-Site Primary & Fallback Relay Agents**, strict per-tenant isolation across `topology_subnets` / `topology_ports` / `network_topology_links`, and resolved-IP SSRF/IMDS guards on Python & PowerShell relay probes.
+Vitrine RMM (`v3.4.1`) organizes infrastructure monitoring under modular capabilities (`network_topology` and `virtualization`, both enabled by default, plus opt-in `intel_amt`) powered by dedicated **Per-Site Primary & Fallback Relay Agents**, strict per-tenant isolation across `topology_subnets` / `topology_ports` / `network_topology_links`, and resolved-IP SSRF/IMDS guards on Python & PowerShell relay probes.
 
 <p align="center">
   <img src="images/network-topology-relays.png" alt="Relay-Routed Network Appliances, Redfish OOB and L2 Topology" width="90%" />

@@ -1,4 +1,4 @@
-# Self-Healing Watchdogs, Script Versioning & Automations (`v3.4.0`)
+# Self-Healing Watchdogs, Script Versioning & Automations (`v3.4.1`)
 
 Vitrine RMM automates remediation, script change governance, custom-field ingestion, and recurring fleet maintenance with zero code-interpolation injection risks.
 
