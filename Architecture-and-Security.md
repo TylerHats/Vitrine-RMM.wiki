@@ -1,4 +1,4 @@
-# Architecture & Security Specification (`v3.4.1`)
+# Architecture & Security Specification (`v3.4.2`)
 
 Vitrine RMM (`Schema v23`) enforces zero-trust MSP multi-tenancy, **Super-Admin-Configurable Dual-Control Approval Workflows**, HKDF-isolated cryptographic secret vaulting, canonical JSON hash-chained audit logging (`v2:`) with **WORM SIEM Streaming & External Chain Anchoring**, OpenID Connect (`S256 PKCE`) SSO, and strict **22-permission RBAC** across REST and WebSocket endpoints.
 
@@ -33,7 +33,7 @@ Super Admins can create **Custom Roles** across all **22** permissions (`ALL_GRA
 
 ---
 
-## 2.5 Super-Admin-Configurable Dual-Control (Four-Eyes) Approval Workflows (`v3.4.1`)
+## 2.5 Super-Admin-Configurable Dual-Control (Four-Eyes) Approval Workflows (`v3.4.2`)
 
 *   **Strict Super Admin Configuration (`403` for Lower Roles & API Keys)**: Only authenticated human `super_admin` / `msp_super_admin` sessions may configure approval rules (`PUT /api/approvals/rules/:actionKey`, `POST /api/approvals/rules/bulk`) or set per-script `approval_mode` / `approval_required_count` (`403` for regular admins, technicians, client admins, auditors, and API keys).
 *   **Supported Modes & Actions**: Each action (`bulk_script_run`, `script_run_default`, `laps_reveal_export`, `device_offboard`, `backup_restore`, `dual_control_config`, `updater_apply`, `user_role_elevation`) and individual script can require **`none`**, **`single_super_admin`**, **`multi_admin`**, or **`multi_super_admin`** (mandatory for `super_admin_only` actions) with HTTP `202 Accepted` queuing and canonical SHA-256 payload single-use consumption (`approval_requests`).
@@ -44,7 +44,7 @@ Super Admins can create **Custom Roles** across all **22** permissions (`ALL_GRA
 
 ---
 
-## 3. Authentication, OIDC PKCE SSO & Session Hardening (`v3.4.1`)
+## 3. Authentication, OIDC PKCE SSO & Session Hardening (`v3.4.2`)
 
 *   **One-Time Setup Code & Async Scrypt Auth + Mandatory MFA**: Initial Super Admin creation (`POST /api/auth/setup-initial-admin`) requires the one-time setup code stored in `DATA_DIR/setup-code` (`0600`, manageable via `vitrine-setup-code show|regenerate` or pinned via `VITRINE_SETUP_CODE`), generated with unbiased `crypto.randomInt()`. Passwords are hashed asynchronously with memory-hard `crypto.scrypt` (`N=16384`) so login traffic never stalls Node's event loop. Every local user enrolls an RFC 6238 TOTP authenticator secret with 8 HKDF-derived `hmac:` single-use recovery codes (SSO-only JIT accounts stay IdP-authenticated and cannot use public password resets to bypass MFA).
 *   **Immediate `authEpoch` & `?ticket=` WebSocket Auth (No `?token=` on `/ws/*`)**: Logging out (`POST /api/auth/logout`), resetting passwords, altering roles, or modifying MFA bumps `auth_epoch`, immediately invalidating active bearer tokens across all HTTP endpoints and live WebSocket frames. Browser/guest WebSocket endpoints (`/ws/terminal`, `/ws/telemetry`, `/ws/media/:sessionId`, `/ws/amt-kvm/:deviceId`, `/ws/amt-sol/:deviceId`) authenticate strictly via `HttpOnly` session cookies or short-lived `sessionTokenHash`-bound ephemeral `?ticket=` grants (`issueEphemeralWsTicket()`), never raw `?token=` query parameters (`/ws/telemetry` explicitly closes raw `?token=` with `1008`).

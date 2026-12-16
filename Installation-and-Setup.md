@@ -1,6 +1,6 @@
-# Installation & Setup Guide (`v3.4.1`)
+# Installation & Setup Guide (`v3.4.2`)
 
-This guide covers deploying **Vitrine RMM v3.4.1** cleanly on bare-metal Debian/Ubuntu (`systemd`) or via hardened multi-architecture Docker Compose (`linux/amd64` & `linux/arm64`) — with **zero MeshCentral dependency**.
+This guide covers deploying **Vitrine RMM v3.4.2** cleanly on bare-metal Debian/Ubuntu (`systemd`) or via hardened multi-architecture Docker Compose (`linux/amd64` & `linux/arm64`) — with **zero MeshCentral dependency**.
 
 ---
 
@@ -55,7 +55,7 @@ Use **named Docker volumes** (`vitrine_data` and `vitrine_branding`) so Docker i
 ```yaml
 services:
   vitrine-rmm:
-    image: tylerhats/vitrine-rmm:3.4.1
+    image: tylerhats/vitrine-rmm:3.4.2
     container_name: vitrine-rmm
     ports:
       - "127.0.0.1:8080:8080"
@@ -144,7 +144,7 @@ For full container environment variables, see [`DOCKER_README.md`](https://githu
 
 ---
 
-## 5. Upgrading to `v3.4.1` & Removed Features
+## 5. Upgrading to `v3.4.2` & Removed Features
 
 *   **Automatic Schema Migration (`v23`)**: Startup automatically upgrades SQLite WAL databases cleanly from `Schema v22` and earlier up to Schema `v23` (export an encrypted `.vrmm-backup.gz` archive before upgrading), adding per-OS agent binary slot config (`agent_slots_config_json`), OSV.dev Linux CVE caches (`osv_query_cache`, `osv_vuln_cache`), OIDC SSO role mapping & JIT onboarding controls, QuickSupport tech-code gating defaults (`quicksupport_require_tech_code = 1`) and promotion tracking, plus Dual-Control, WORM SIEM, and SQLite FTS5 enhancements.
 *   **Removed Active MDM Profile Management**: MDM profile creation, CRUD tabs, policy bindings, and `/api/mdm-profiles` endpoints remain removed. Passive read-only OS MDM enrollment inventory (`mdm_compliance_status`, `mdm_provider`) remains preserved on devices.

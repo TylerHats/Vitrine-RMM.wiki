@@ -1,6 +1,6 @@
-# Native WSS Agents, Remote Control, Ghost Sessions & Migrations (`v3.4.1`)
+# Native WSS Agents, Remote Control, Ghost Sessions & Migrations (`v3.4.2`)
 
-Vitrine RMM **v3.4.1** operates **100% natively over persistent WebSockets (`/ws/agent` & `/ws/media/:sessionId`) with zero MeshCentral 2 dependency** across Windows, Linux, and macOS (authenticating endpoints via O(1) HMAC-SHA256 indexed `agent_token_hash`, Wire Protocol `v1`/`v2`/`v3`). MeshCentral 2 remains strictly optional for legacy migrations via the built-in **Agent Migration Hub**.
+Vitrine RMM **v3.4.2** operates **100% natively over persistent WebSockets (`/ws/agent` & `/ws/media/:sessionId`) with zero MeshCentral 2 dependency** across Windows, Linux, and macOS (authenticating endpoints via O(1) HMAC-SHA256 indexed `agent_token_hash`, Wire Protocol `v1`/`v2`/`v3`). MeshCentral 2 remains strictly optional for legacy migrations via the built-in **Agent Migration Hub**.
 
 <p align="center">
   <img src="images/windows-agent-live.png" alt="Native Signed Windows Agent Installer Running Live on Windows 11" width="75%" />

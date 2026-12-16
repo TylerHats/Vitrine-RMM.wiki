@@ -1,4 +1,4 @@
-# Two-Way PSA, Bidirectional ITFlow, Global Search, QBR PDFs & REST API (`v3.4.1`)
+# Two-Way PSA, Bidirectional ITFlow, Global Search, QBR PDFs & REST API (`v3.4.2`)
 
 Vitrine RMM connects operational alerts, self-healing incidents, technician notes, billable time entries, and full endpoint hardware inventories cleanly with **ITFlow** (`itflow_allow_self_signed` strict TLS default `false`), major PSA platforms (with automatic ticket resolution on recovery), **NinjaRMM-style Global Search**, and server-side **PDF Executive QBRs**.
 
@@ -28,7 +28,7 @@ Vitrine RMM connects operational alerts, self-healing incidents, technician note
 
 ---
 
-## 4. Core REST & WebSocket API Reference (`v3.4.1`)
+## 4. Core REST & WebSocket API Reference (`v3.4.2`)
 
 Authenticate REST integrations using **Scoped API Keys (`Authorization: Bearer vrmm_live_...`)** bound to explicit tenant scopes and **22 granular RBAC permissions** (including `laps:reveal`, `remote:elevate`, `devices:manage`, `remote:unattended`, plus separate `alerts:read`/`alerts:triage` and `docs:read`/`docs:write`). Browser cookie sessions enforce immediate **`authEpoch` revocation** across REST & WebSockets (`sessionTokenHash`-bound ephemeral `?ticket=` grants — raw `?token=` parameters are rejected on `/ws/*` routes) and require `X-Vitrine-CSRF: 1` on mutating requests. *(Note: active `/api/mdm-profiles` routes remain removed; passive MDM fields are exposed read-only via `mdm_compliance_status` and `mdm_provider`.)*
 
