@@ -1,4 +1,4 @@
-# Two-Way PSA, Bidirectional ITFlow, Global Search, QBR PDFs & REST API (`v3.3.0`)
+# Two-Way PSA, Bidirectional ITFlow, Global Search, QBR PDFs & REST API (`v3.4.0`)
 
 Vitrine RMM connects operational alerts, self-healing incidents, technician notes, billable time entries, and full endpoint hardware inventories cleanly with **ITFlow** (`itflow_allow_self_signed` strict TLS default `false`), major PSA platforms (with automatic ticket resolution on recovery), **NinjaRMM-style Global Search**, and server-side **PDF Executive QBRs**.
 
@@ -28,7 +28,7 @@ Vitrine RMM connects operational alerts, self-healing incidents, technician note
 
 ---
 
-## 4. Core REST & WebSocket API Reference (`v3.3.0`)
+## 4. Core REST & WebSocket API Reference (`v3.4.0`)
 
 Authenticate REST integrations using **Scoped API Keys (`Authorization: Bearer vrmm_live_...`)** bound to explicit tenant scopes and **22 granular RBAC permissions** (including `laps:reveal`, `remote:elevate`, `devices:manage`, `remote:unattended`, plus separate `alerts:read`/`alerts:triage` and `docs:read`/`docs:write`). Browser cookie sessions enforce immediate **`authEpoch` revocation** across REST & WebSockets (`sessionTokenHash`-bound ephemeral `?ticket=` grants — raw `?token=` parameters are rejected on `/ws/*` routes) and require `X-Vitrine-CSRF: 1` on mutating requests. *(Note: active `/api/mdm-profiles` routes remain removed; passive MDM fields are exposed read-only via `mdm_compliance_status` and `mdm_provider`.)*
 
@@ -64,6 +64,7 @@ Authenticate REST integrations using **Scoped API Keys (`Authorization: Bearer v
     *   `POST /api/devices/:id/remote-session` (`mode: 'interactive' | 'view_only' | 'ghost' | 'amt_kvm' | 'amt_sol'`), `POST /api/remote-sessions/:sessionId/recording` (`action: 'start' | 'pause' | 'resume' | 'stop'`), `POST /api/remote-sessions/:sessionId/stop`
     *   `POST /api/remote-sessions/:id/elevate`, `POST /api/devices/:id/lock-screen`
     *   `GET /api/updater/status`, `POST /api/updater/channel`, `POST /api/updater/execute`, `POST /api/updater/rollback`, `POST /api/updater/resign-agents`
+    *   `GET /api/updater/agent-slots`, `GET /api/updater/agent-slots/:family/preflight`, `POST /api/updater/agent-slots/:family/{channel,update,upload,rollback}` — Persistent per-OS agent binary slots, `.tar.gz` bundle uploads, `.prev` rollbacks, and pre-update endpoint risk preflights (`server|windows|linux|macos`).
     *   `GET /api/updater/agent-policies`, `PUT /api/updater/agent-policies`, `DELETE /api/updater/agent-policies/:id`, `GET /api/updater/agent-fleet`, `POST /api/updater/push-agents`
     *   `GET /api/agent/ota-manifest`, `GET /api/agent/ota-binary/:platform`, `POST /api/devices/:id/ota-update`
 *   **WebSockets**:

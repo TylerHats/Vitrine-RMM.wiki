@@ -1,4 +1,4 @@
-# Hierarchical Policy Engine, Live Tray Push & Two-Way Consent (`v3.3.0`)
+# Hierarchical Policy Engine, Live Tray Push & Two-Way Consent (`v3.4.0`)
 
 Vitrine RMM features a 4-tier cascading policy engine (plus a dedicated QuickSupport On-Demand profile) designed to balance MSP-wide standards with granular client, branch, and server role overrides. Note: Active MDM profile management remains removed while preserving passive read-only OS MDM enrollment inventory (`mdm_compliance_status`, `mdm_provider`).
 
@@ -51,7 +51,7 @@ Vitrine RMM features a 4-tier cascading policy engine (plus a dedicated QuickSup
 
 ---
 
-## 3. Server-Enforced Two-Way Remote Consent (`v3.3.0`)
+## 3. Server-Enforced Two-Way Remote Consent (`v3.4.0`)
 
 Interactive Remote Desktop connections (`POST /api/devices/:id/remote-session`) enforce single-use (`consumed_at`, `consumed_by`) user privacy consent directly on the Vitrine control plane via `/api/devices/:id/consent-status`, `/api/devices/:id/remote-consent/request`, `/api/agent/consent-response`, and WSS/task-queue signaling:
 

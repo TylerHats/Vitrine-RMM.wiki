@@ -1,6 +1,6 @@
-# Architecture & Security Specification (`v3.3.0`)
+# Architecture & Security Specification (`v3.4.0`)
 
-Vitrine RMM (`Schema v22`) enforces zero-trust MSP multi-tenancy, **Super-Admin-Configurable Dual-Control Approval Workflows**, HKDF-isolated cryptographic secret vaulting, canonical JSON hash-chained audit logging (`v2:`) with **WORM SIEM Streaming & External Chain Anchoring**, OpenID Connect (`S256 PKCE`) SSO, and strict **22-permission RBAC** across REST and WebSocket endpoints.
+Vitrine RMM (`Schema v23`) enforces zero-trust MSP multi-tenancy, **Super-Admin-Configurable Dual-Control Approval Workflows**, HKDF-isolated cryptographic secret vaulting, canonical JSON hash-chained audit logging (`v2:`) with **WORM SIEM Streaming & External Chain Anchoring**, OpenID Connect (`S256 PKCE`) SSO, and strict **22-permission RBAC** across REST and WebSocket endpoints.
 
 ---
 
@@ -33,7 +33,7 @@ Super Admins can create **Custom Roles** across all **22** permissions (`ALL_GRA
 
 ---
 
-## 2.5 Super-Admin-Configurable Dual-Control (Four-Eyes) Approval Workflows (`v3.3.0`)
+## 2.5 Super-Admin-Configurable Dual-Control (Four-Eyes) Approval Workflows (`v3.4.0`)
 
 *   **Strict Super Admin Configuration (`403` for Lower Roles & API Keys)**: Only authenticated human `super_admin` / `msp_super_admin` sessions may configure approval rules (`PUT /api/approvals/rules/:actionKey`, `POST /api/approvals/rules/bulk`) or set per-script `approval_mode` / `approval_required_count` (`403` for regular admins, technicians, client admins, auditors, and API keys).
 *   **Supported Modes & Actions**: Each action (`bulk_script_run`, `script_run_default`, `laps_reveal_export`, `device_offboard`, `backup_restore`, `dual_control_config`, `updater_apply`, `user_role_elevation`) and individual script can require **`none`**, **`single_super_admin`**, **`multi_admin`**, or **`multi_super_admin`** (mandatory for `super_admin_only` actions) with HTTP `202 Accepted` queuing and canonical SHA-256 payload single-use consumption (`approval_requests`).
@@ -44,9 +44,9 @@ Super Admins can create **Custom Roles** across all **22** permissions (`ALL_GRA
 
 ---
 
-## 3. Authentication, OIDC PKCE SSO & Session Hardening (`v3.3.0`)
+## 3. Authentication, OIDC PKCE SSO & Session Hardening (`v3.4.0`)
 
-*   **One-Time Setup Code & Async Scrypt Auth + Mandatory MFA**: Initial Super Admin creation (`POST /api/auth/setup-initial-admin`) requires the one-time setup code stored in `DATA_DIR/setup-code` (`0600`, manageable via `vitrine-setup-code show|regenerate` or pinned via `VITRINE_SETUP_CODE`). Passwords are hashed asynchronously with memory-hard `crypto.scrypt` (`N=16384`) so login traffic never stalls Node's event loop. Every local user enrolls an RFC 6238 TOTP authenticator secret with 8 HKDF-derived `hmac:` single-use recovery codes (SSO-only JIT accounts stay IdP-authenticated and cannot use public password resets to bypass MFA).
+*   **One-Time Setup Code & Async Scrypt Auth + Mandatory MFA**: Initial Super Admin creation (`POST /api/auth/setup-initial-admin`) requires the one-time setup code stored in `DATA_DIR/setup-code` (`0600`, manageable via `vitrine-setup-code show|regenerate` or pinned via `VITRINE_SETUP_CODE`), generated with unbiased `crypto.randomInt()`. Passwords are hashed asynchronously with memory-hard `crypto.scrypt` (`N=16384`) so login traffic never stalls Node's event loop. Every local user enrolls an RFC 6238 TOTP authenticator secret with 8 HKDF-derived `hmac:` single-use recovery codes (SSO-only JIT accounts stay IdP-authenticated and cannot use public password resets to bypass MFA).
 *   **Immediate `authEpoch` & `?ticket=` WebSocket Auth (No `?token=` on `/ws/*`)**: Logging out (`POST /api/auth/logout`), resetting passwords, altering roles, or modifying MFA bumps `auth_epoch`, immediately invalidating active bearer tokens across all HTTP endpoints and live WebSocket frames. Browser/guest WebSocket endpoints (`/ws/terminal`, `/ws/telemetry`, `/ws/media/:sessionId`, `/ws/amt-kvm/:deviceId`, `/ws/amt-sol/:deviceId`) authenticate strictly via `HttpOnly` session cookies or short-lived `sessionTokenHash`-bound ephemeral `?ticket=` grants (`issueEphemeralWsTicket()`), never raw `?token=` query parameters (`/ws/telemetry` explicitly closes raw `?token=` with `1008`).
 *   **OpenID Connect (`Auth Code + S256 PKCE`) SSO**: Supports `Authentik`, `Keycloak`, `Pocket ID`, `Okta`, and `Entra ID` with cookie-bound & server-verified `state`, `PKCE` verifier, `nonce`, asymmetric JWKS verification, immutable `(issuer, sub)` identity binding, and verified-email (`email_verified=true`) matching against pre-registered RBAC accounts (`VITRINE_ALLOW_PRIVATE_OIDC=true` optional for LAN HTTPS IdPs).
 *   **QuickSupport Sandbox (`t-quicksupport`), Single-Use Consent & OOBE Lock**: Ad-hoc QuickSupport (`/remote`) sessions are sandboxed in tenant `t-quicksupport` (`is_system_sandbox = 1`, `device_scope = 'quicksupport'`) with optional technician verification codes (`quicksupport_require_tech_code`), single-binary delivery (`vitrine-quicksupport-template.exe`, where QuickSupport session codes are strictly limited to `/api/agent/binary?component=quicksupport` and rejected with `403` on other components), and pinned server URL / Ed25519 OTA signing keys. `remote_consent_requests` enforces single-use approval consumption (`consumed_at`, `consumed_by`), while `/ws/media/:sessionId` enforces viewer `ownerUserId` ownership and `/ws/amt-kvm` / `/ws/amt-sol` require single-use `amtToken` consent grants. Once OOBE finishes (`is_onboarded = 1`), `PUT /api/settings` rejects reverting `is_onboarded` to `0` (`403`). Development demo endpoints return `404` when `NODE_ENV=production`.

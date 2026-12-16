@@ -1,6 +1,6 @@
-# Installation & Setup Guide (`v3.3.0`)
+# Installation & Setup Guide (`v3.4.0`)
 
-This guide covers deploying **Vitrine RMM v3.3.0** cleanly on bare-metal Debian/Ubuntu (`systemd`) or via hardened multi-architecture Docker Compose (`linux/amd64` & `linux/arm64`) — with **zero MeshCentral dependency**.
+This guide covers deploying **Vitrine RMM v3.4.0** cleanly on bare-metal Debian/Ubuntu (`systemd`) or via hardened multi-architecture Docker Compose (`linux/amd64` & `linux/arm64`) — with **zero MeshCentral dependency**.
 
 ---
 
@@ -55,7 +55,7 @@ Use **named Docker volumes** (`vitrine_data` and `vitrine_branding`) so Docker i
 ```yaml
 services:
   vitrine-rmm:
-    image: tylerhats/vitrine-rmm:3.3.0
+    image: tylerhats/vitrine-rmm:3.4.0
     container_name: vitrine-rmm
     ports:
       - "127.0.0.1:8080:8080"
@@ -143,9 +143,9 @@ For full container environment variables, see [`DOCKER_README.md`](https://githu
 
 ---
 
-## 5. Upgrading to `v3.3.0` & Removed Features
+## 5. Upgrading to `v3.4.0` & Removed Features
 
-*   **Automatic Schema Migration (`v22`)**: Startup automatically upgrades SQLite WAL databases cleanly up to Schema `v22` (export an encrypted `.vrmm-backup.gz` archive before upgrading), adding Super-Admin-configurable Dual-Control Approval policies & requests (`approval_rules`, `approval_requests`, `scripts.approval_mode`/`approval_required_count`), WORM SIEM streaming & external audit chain anchoring (`audit_chain_anchors`), per-tenant network discovery (`topology_subnets.tenant_id`), and SQLite FTS5 indexing (`devices_fts`).
+*   **Automatic Schema Migration (`v23`)**: Startup automatically upgrades SQLite WAL databases cleanly from `Schema v22` and earlier up to Schema `v23` (export an encrypted `.vrmm-backup.gz` archive before upgrading), adding per-OS agent binary slot config (`agent_slots_config_json`), OSV.dev Linux CVE caches (`osv_query_cache`, `osv_vuln_cache`), OIDC SSO role mapping & JIT onboarding controls, QuickSupport tech-code gating defaults (`quicksupport_require_tech_code = 1`) and promotion tracking, plus Dual-Control, WORM SIEM, and SQLite FTS5 enhancements.
 *   **Removed Active MDM Profile Management**: MDM profile creation, CRUD tabs, policy bindings, and `/api/mdm-profiles` endpoints remain removed. Passive read-only OS MDM enrollment inventory (`mdm_compliance_status`, `mdm_provider`) remains preserved on devices.
 *   **Opt-In Module Defaults**: `documentation`, `psa_ticketing`, and `guest_access` start **OFF** by default in **`Settings -> Feature Modules`** — re-enable any module used prior to upgrading.
 *   **Bare-Metal Runtime Tools**: Re-running `./install.sh` automatically installs missing `ffmpeg`, `openssl`, and `ca-certificates` packages (or install manually via `apt`/`dnf`) so `.webm` session recording and TLS cert generation function out of the box.
