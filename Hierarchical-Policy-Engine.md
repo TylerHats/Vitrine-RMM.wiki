@@ -1,4 +1,4 @@
-# Hierarchical Policy Engine, Live Tray Push & Two-Way Consent (`v3.4.2`)
+# Hierarchical Policy Engine, Live Tray Push & Two-Way Consent (`v3.5.0`)
 
 Vitrine RMM features a 4-tier cascading policy engine (plus a dedicated QuickSupport On-Demand profile) designed to balance MSP-wide standards with granular client, branch, and server role overrides. Note: Active MDM profile management remains removed while preserving passive read-only OS MDM enrollment inventory (`mdm_compliance_status`, `mdm_provider`).
 
@@ -51,7 +51,7 @@ Vitrine RMM features a 4-tier cascading policy engine (plus a dedicated QuickSup
 
 ---
 
-## 3. Server-Enforced Two-Way Remote Consent (`v3.4.2`)
+## 3. Server-Enforced Two-Way Remote Consent (`v3.5.0`)
 
 Interactive Remote Desktop connections (`POST /api/devices/:id/remote-session`) enforce single-use (`consumed_at`, `consumed_by`) user privacy consent directly on the Vitrine control plane via `/api/devices/:id/consent-status`, `/api/devices/:id/remote-consent/request`, `/api/agent/consent-response`, and WSS/task-queue signaling:
 
@@ -79,6 +79,9 @@ Interactive Remote Desktop connections (`POST /api/devices/:id/remote-session`) 
 | **Direct SMTP & PSA Auto-Close** | High-priority direct email recipients + automatic PSA ticket resolve/close on recovery | Inherit | On-Call Direct Alert + Auto-Close |
 
 *   **Live Effective Policy Inspector (`GET /api/policies/effective/:deviceId`)**: Inspects the resolved inheritance chain and simulated consent resolution for any endpoint directly inside **Policies**.
+*   **Hierarchical Screen Hold Themes (`blank_screen_theme_json`, `Global > Role > Client > Site`)**:
+    *   Configure what local users see when a technician enables **Blank User Screen** during a remote session: **`black`** (solid blank blackout), **`branded_message`** (customizable dark/light card with accent color, title, and message), or **`video`** (upload MP4/WebM clips up to `25 MB` via `POST /api/policies/:id/hold-theme-video` with SHA-256 verification, local agent cache, loop/audio toggles, and optional banner overlay).
+    *   Rendered behind `WDA_EXCLUDEFROMCAPTURE` (Windows) and `NSWindow.sharingType = .none` (macOS) so technicians continue viewing the live desktop while end users see only the Hold Theme until disconnected.
 
 <p align="center">
   <img src="images/policies-icon-cropper.png" alt="Interactive Square EXE and Tray Icon Cropper Modal" width="78%" />

@@ -1,6 +1,6 @@
-# Native WSS Agents, Remote Control, Ghost Sessions & Migrations (`v3.4.2`)
+# Native WSS Agents, Remote Control, Ghost Sessions & Migrations (`v3.5.0`)
 
-Vitrine RMM **v3.4.2** operates **100% natively over persistent WebSockets (`/ws/agent` & `/ws/media/:sessionId`) with zero MeshCentral 2 dependency** across Windows, Linux, and macOS (authenticating endpoints via O(1) HMAC-SHA256 indexed `agent_token_hash`, Wire Protocol `v1`/`v2`/`v3`). MeshCentral 2 remains strictly optional for legacy migrations via the built-in **Agent Migration Hub**.
+Vitrine RMM **v3.5.0** operates **100% natively over persistent WebSockets (`/ws/agent` & `/ws/media/:sessionId`) with zero MeshCentral 2 dependency** across Windows, Linux, and macOS (authenticating endpoints via O(1) HMAC-SHA256 indexed `agent_token_hash`, Wire Protocol `v1`/`v2`/`v3`). MeshCentral 2 remains strictly optional for legacy migrations via the built-in **Agent Migration Hub**.
 
 <p align="center">
   <img src="images/windows-agent-live.png" alt="Native Signed Windows Agent Installer Running Live on Windows 11" width="75%" />
@@ -14,18 +14,15 @@ Vitrine RMM **v3.4.2** operates **100% natively over persistent WebSockets (`/ws
   <img src="images/remote-control-amt-ghost.png" alt="Native WSS Remote Control, Ghost Sessions, Intel AMT RFB KVM and SOL Console" width="90%" />
 </p>
 
-*   **Shared Media Hub & Resolution-Safe `ffmpeg` VP8 Recorder (`/ws/media/:sessionId`, `mediaHub.ts`, Session Recordings)**:
-    *   Streams compressed JPEG video frames (`VMF1` framing) and mouse/keyboard/clipboard/control events directly between browser HTML5 `<canvas>` viewers (or standalone `/popout/remote/:deviceId` & `/popout/ghost/:deviceId` windows) and native endpoint agents over `/ws/agent`.
-    *   **Admin Auto-Record & Technician Ad-Hoc Server-Side `.webm` Recording (`session_recordings`)**: Pipes relayed video frames directly into server-side `ffmpeg` (`libvpx` `.webm` in `data/recordings/` with SHA-256 verification and zero browser `getDisplayMedia` prompt). Uses resolution-safe video scaling & padding (`scale=w=min(iw\,W):h=min(ih\,H):force_original_aspect_ratio=decrease:force_divisible_by=2,pad=...`) so mid-session monitor or resolution changes never crash `ffmpeg`.
+*   **Shared Media Hub, H.264 + WebCodecs Streaming & `ffmpeg` VP8 Recorder (`/ws/media/:sessionId`, `mediaHub.ts`, Session Recordings)**:
+    *   Streams compressed **H.264 Annex-B (`VH26` / `VMF2`)** via browser **`WebCodecs` `VideoDecoder`** (with `Auto H.264 / JPEG` fallback & explicit `Force JPEG` toggle) alongside JPEG (`VMF1`) frames directly between browser viewers (or standalone `/popout/remote/:deviceId` & `/popout/ghost/:deviceId` windows) and native endpoint agents over `/ws/agent`. Note: when server-side recording starts on a codec, the active session locks to that codec until session end to keep recordings uncorrupted (surfaced cleanly in the viewer UI).
+    *   **Admin Auto-Record & Technician Ad-Hoc Server-Side `.webm` Recording (`session_recordings`)**: Pipes relayed H.264 or MJPEG video frames directly into server-side `ffmpeg` (`libvpx` `.webm` in `data/recordings/` with SHA-256 verification and zero browser `getDisplayMedia` prompt). Uses resolution-safe video scaling & padding (`scale=w=min(iw\,W):h=min(ih\,H):force_original_aspect_ratio=decrease:force_divisible_by=2,pad=...`) so mid-session monitor or resolution changes never crash `ffmpeg`.
         *   **Admin Auto-Record (`session_recording_enabled = 1`)** automatically starts recording on session creation, governed by `session_recording_quality` (`480p_compact`, `720p_balanced`, `1080p_high`) and `session_recording_visual_indicator`.
         *   **Technician Ad-Hoc Recording (`Start`/`Pause`/`Resume`/`Stop`)**: Controlled live via `/ws/media/:sessionId` or `POST /api/remote-sessions/:sessionId/recording` even when Admin Auto-Record is OFF — unless hidden/locked by **Compliance Stealth Recording** (`session_recording_stealth_for_techs = 1`, which hides technician controls/indicator and returns `403` on pause/stop attempts).
-
-<p align="center">
-  <img src="images/session-recordings.png" alt="Session Recordings Archive Across Multi-OS Endpoints" width="88%" />
-</p>
-
-*   **Native Interactive Remote Control (Ninja / MeshCentral Feature Parity)**:
-    *   **High-DPI Native Resolution & Live Quality Controls**: Backend media hub defaults to `12 FPS`, `75` JPEG quality, and `1920px` ceiling (`set_quality` supports `640px–3840px`, `2–24 FPS`, `30–95` JPEG quality; browser `Display / Quality` popover allows native endpoint resolution up to `4K / 3840px` width, `1920px`, `1280px`, `4–30 FPS`, `55–90` quality).
+*   **Native Interactive Remote Control, Cursor Options & Privacy Screen Hold Themes**:
+    *   **High-DPI Native Resolution, `30 FPS` Cap & Live Telemetry**: Backend media hub supports up to **`30 FPS`** (`2–30 FPS`), `640px–3840px` width, live `Display / Quality` controls (`Auto H.264 / JPEG` vs `Force JPEG`), and a real-time **FPS readout**.
+    *   **Cursor Visibility & Local Pointer Styles**: Toggle **Show Remote Endpoint Cursor** live over WS (`set_cursor_options`, using `DrawIconEx` on Windows, `libXfixes` on X11, Wayland `cursor_mode`, and `VitrineHelper` on macOS) and choose persisted **Local Cursor Style** (`Crosshair`, `Arrow`, `Dot`, or `Hidden`).
+    *   **Block User Input & Blank User Screens with Hold Themes**: Interactive/unattended technicians (excluding `view_only` and `ghost`) can lock local keyboard/mouse (`WH_KEYBOARD_LL`/`WH_MOUSE_LL` allowing tagged remote `SendInput` `0x56495452` on Windows, `xinput` on Linux X11, `CGEventTap` on macOS) and blank local monitors with **Hierarchical Policy Hold Themes** (`black`, `branded_message`, or looping `video` clip rendered via `mfplay.dll` / `AVQueuePlayer` behind `WDA_EXCLUDEFROMCAPTURE` / `NSWindow.sharingType = .none`). All privacy locks & screen overlays release unconditionally when the session stops or disconnects.
     *   **Viewport, Multi-Monitor, Clipboard & Special Keys**:
         *   **Fit Screen vs. `1:1` Pixels** scaling toggle, **Fullscreen** toggle, **View-Only** input-pause toggle, and **Lock Screen Now** (`POST /api/devices/:id/lock-screen`).
         *   **Multi-Monitor Enumeration & Switching (`select_monitor`)**: Switch between individual physical displays or `All Displays` across Windows, Linux X11/`Xrandr` + Wayland, and macOS `CGDisplay`.

@@ -1,6 +1,6 @@
-# Encrypted Backups, Self-Updater, Agent Rollouts & Maintenance (`v3.4.2`)
+# Encrypted Backups, Self-Updater, Agent Rollouts & Maintenance (`v3.5.0`)
 
-Vitrine RMM (`Schema v23`) provides **Streaming V3 AES-256-GCM control-plane snapshots (`VRMMENC2`, backward-compatible with `VRMMENC1`)**, **modular Endpoint Restic Backups** (`backups` module), Step-Up MFA recovery key escrow & Dual-Control restore gating, S3 offsite replication, a **Split Control Plane vs. Per-OS Agent Binary Slot Updater (`Windows`, `Linux`, `macOS` under `$DATA_DIR/agent-slots/`) with Pre-Update Compatibility Warning Modals & Watchdogs**, and a **Hierarchical Agent Rollout & Protocol Compatibility Engine**.
+Vitrine RMM (`Schema v24`) provides **Streaming V3 AES-256-GCM control-plane snapshots (`VRMMENC2`, backward-compatible with `VRMMENC1`)**, **modular Endpoint Restic Backups** (`backups` module), Step-Up MFA recovery key escrow & Dual-Control restore gating, S3 offsite replication, a **Split Control Plane vs. Per-OS Agent Binary Slot Updater (`Windows`, `Linux`, `macOS` under `$DATA_DIR/agent-slots/`) with Pre-Update Compatibility Warning Modals & Watchdogs**, and a **Hierarchical Agent Rollout & Protocol Compatibility Engine**.
 
 ---
 
@@ -37,7 +37,7 @@ Vitrine RMM (`Schema v23`) provides **Streaming V3 AES-256-GCM control-plane sna
 Vitrine separates **Control Plane (Server & Web UI)** updates from **Per-OS Endpoint Agent Binary Slots (`Windows`, `Linux`, `macOS`)** so server upgrades, macOS GitHub runner delays, and single-OS hotfixes never block one another:
 
 *   **Control Plane Channels (`GET /api/updater/status`, `POST /api/updater/channel`)**:
-    *   **Stable Channel**: Tracks named GitHub Releases (`VITRINE_GITHUB_REPO`, e.g., `v3.4.2`) paired with numbered multi-arch Docker Hub tags (`tylerhats/vitrine-rmm:3.4.2`, `:latest`) and compares release tag commit hashes (`commitSha`) directly against `main`. When a Stable release points to the same commit as `main`, switching between Stable and Alpha accurately reports **Up to Date** with no false downgrade warning.
+    *   **Stable Channel**: Tracks named GitHub Releases (`VITRINE_GITHUB_REPO`, e.g., `v3.5.0`) paired with numbered multi-arch Docker Hub tags (`tylerhats/vitrine-rmm:3.5.0`, `:latest`) and compares release tag commit hashes (`commitSha`) directly against `main`. When a Stable release points to the same commit as `main`, switching between Stable and Alpha accurately reports **Up to Date** with no false downgrade warning.
     *   **Alpha Channel**: Tracks the latest commits on GitHub `main` (`pendingAlphaCommits`) for bare-metal rebuild testing, while guarding against unsafe Alpha -> Stable switches if an installed Alpha build introduces a newer database schema than the latest Stable release (`canSwitchAlphaToStable`). *(Note: CI publishes server container images only for GitHub Releases, never a rolling `:alpha` Docker tag.)*
 *   **Container vs. Bare-Metal Server Upgrade Execution (`POST /api/updater/execute`)**:
     *   In **Docker (`VITRINE_DOCKER=true`)**, creates a pre-upgrade encrypted `.vrmm-backup.gz` archive and presents exact `docker compose pull && docker compose up -d` commands on Stable (or `docker compose build && docker compose up -d` from source on Alpha) for the server container — **while endpoint agent updates happen directly inside the UI below without rebuilding the container**.

@@ -1,4 +1,4 @@
-# Offboarding Lifecycle, Relay Protection Guard & Data Archive Vault (`v3.4.2`)
+# Offboarding Lifecycle, Relay Protection Guard & Data Archive Vault (`v3.5.0`)
 
 Vitrine RMM separates active operational endpoints from offboarded devices and departing clients so critical recovery secrets (**BitLocker/FileVault/LUKS keys**, **OS Product Keys**, **LAPS passwords**, **audit logs**, and **hardware history**) are never lost during offboarding — while protecting site infrastructure from accidental relay removal.
 
